@@ -55,7 +55,7 @@ export async function consultarAmazon() {
 // Roda na página do jogo. O botão tem a mesma marca em todos os idiomas.
 export function passoAmazon(temCodigo) {
   if (document.readyState === 'loading') return 'andando';
-  const eu = (globalThis.__grabZero ??= { clicouEm: 0, vistoEm: 0, fimEm: 0, codigo: null });
+  const eu = (globalThis.__resgate ??= { clicouEm: 0, vistoEm: 0, fimEm: 0, codigo: null });
   const alvo = (n) => document.querySelector(`[data-a-target="${n}"]`);
 
   const lerCodigo = () => {
@@ -99,4 +99,4 @@ export function passoAmazon(temCodigo) {
   return 'pediu';
 }
 
-export const codigoAmazon = () => globalThis.__grabZero?.codigo ?? null;
+export const codigoAmazon = () => globalThis.__resgate?.codigo ?? null;

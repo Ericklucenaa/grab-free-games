@@ -25,7 +25,7 @@ export async function entrouNaIndieGala() {
 // Roda na página do jogo e faz o mesmo pedido do botão "Add to library".
 export function passoIndieGala(produto, slug) {
   if (document.readyState === 'loading') return 'andando';
-  const eu = (globalThis.__grabZero ??= { resposta: null });
+  const eu = (globalThis.__resgate ??= { resposta: null });
   if (eu.resposta) return eu.resposta;
   if (/just a moment|attention required/i.test(document.title) || document.querySelector('iframe[src*="_Incapsula_"], iframe[src*="captcha"]:not([src*="anchor"])')) return 'verificacao';
   if (document.querySelector('.developer-product-download-button-login')) return 'sem-login';

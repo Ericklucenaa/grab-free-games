@@ -13,7 +13,7 @@ export async function listarEpic(pais) {
 // Cada chamada olha a tela, dá no máximo um clique e devolve um sinal.
 // Precisa ser autossuficiente: o Chrome copia só esta função para a página.
 export function passoEpic(aceitarTermos) {
-  const eu = (globalThis.__grabZero ??= { obter: 0, obterEm: 0, pedido: 0 });
+  const eu = (globalThis.__resgate ??= { obter: 0, obterEm: 0, pedido: 0 });
   const visivel = (el) => {
     if (!el) return false;
     const c = el.getBoundingClientRect();

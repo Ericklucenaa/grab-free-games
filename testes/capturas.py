@@ -11,7 +11,7 @@ es = sys.argv[2:] == ['es']
 if es: NOMES = {'Continuar': 'Continuar', 'Começar': 'Empezar', 'Em breve': 'Próximas', 'Biblioteca': 'Biblioteca', 'Contas': 'Cuentas', 'Ofertas': 'Ofertas', 'Configurações': 'Configuración', 'Sobre': 'Acerca de', 'Resgate': 'Reclamar', 'Resgate automático': 'Modo automático'}
 T = lambda x: x if pt else NOMES[x]
 with sync_playwright() as p:
-    ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix='grabzero-'), executable_path=chromium(), headless=False, viewport={'width': 424, 'height': 780}, locale='pt-BR' if pt else 'es-MX' if es else 'en-US', timezone_id='America/Sao_Paulo' if pt else 'America/New_York', device_scale_factor=1.5, color_scheme='dark',
+    ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix='grab-free-games-'), executable_path=chromium(), headless=False, viewport={'width': 424, 'height': 780}, locale='pt-BR' if pt else 'es-MX' if es else 'en-US', timezone_id='America/Sao_Paulo' if pt else 'America/New_York', device_scale_factor=1.5, color_scheme='dark',
         args=['--headless=new', f"--lang={'pt-BR' if pt else 'es-MX' if es else 'en-US'}", f'--disable-extensions-except={raiz / "extensao"}', f'--load-extension={raiz / "extensao"}'])
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event('serviceworker')
     pg = ctx.new_page(); erros = []; pg.on('pageerror', lambda e: erros.append(str(e))); pg.on('console', lambda m: erros.append(m.text) if m.type == 'error' and 'net::' not in m.text else None)

@@ -1,8 +1,8 @@
-# GrabZero
+# Grab Free Games
 
 **English** | [Português](README.pt-BR.md)
 
-A Chrome extension that finds paid games that became free on Epic Games, Steam, GOG, IndieGala and Amazon Prime, and claims them to the accounts you are signed in to. Offers from other stores are listed with a link.
+A Chrome extension that finds paid games that became free on Epic Games, Steam, GOG, IndieGala and Amazon Prime, and claims them to the accounts you are signed in to. Offers from other stores are listed with a link. It was called GrabZero in versions 2.0 and 2.1, and De Graça before that.
 
 <p>
   <img src="docs/deals.png" width="270" alt="Deals tab with the free games, store filters and selection">
@@ -11,7 +11,7 @@ A Chrome extension that finds paid games that became free on Epic Games, Steam, 
 </p>
 
 ## Install
-1. Download the `.zip` file from [Releases](https://github.com/Ericklucenaa/grabzero/releases/latest) and extract it to a folder you will not delete.
+1. Download the `.zip` file from [Releases](https://github.com/Ericklucenaa/grab-free-games/releases/latest) and extract it to a folder you will not delete.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `extensao` folder.
 4. Pin the icon to the toolbar and click it. The panel opens in its own window. The introduction asks which stores to use, checks your sign-ins and lets you choose between claiming on demand or automatically.
@@ -31,7 +31,7 @@ The total saved only adds up prices the stores provide, with each currency kept 
 ### Language and country
 The interface is available in English, Portuguese and Spanish. It starts in Chrome's language, or in English when Chrome uses another one. You can change it on the first screen or in Settings, under Appearance. Offers and prices follow your country, which Steam detects from your account or connection.
 
-GrabZero is developed and used in Brazil. Other countries are covered by tests with simulated stores and by reading the public offer lists, not by real claims. If something fails where you live, open an issue with the text from **Copy diagnostics**. It may include your account name, so check it first.
+Grab Free Games is developed and used in Brazil. Other countries are covered by tests with simulated stores and by reading the public offer lists, not by real claims. If something fails where you live, open an issue with the text from **Copy diagnostics**. It may include your account name, so check it first.
 
 ### Update
 Replace the files in the folder with the ones from the new version and open the panel. Your history and settings are kept. If you change the code, change the version in `manifest.json` too: the extension reloads itself when the panel opens or on the next search.
@@ -67,6 +67,6 @@ Page texts and selectors are in `extensao/lojas/`, in the `passo…` function of
 The Python tests use Playwright with its own Chromium and, for the simulated stores, `openssl`.
 
 ## Support
-If GrabZero helped you, you can [buy me a coffee](https://buymeacoffee.com/ShiftF13).
+If Grab Free Games helped you, you can [buy me a coffee](https://buymeacoffee.com/ShiftF13).
 
 The Archivo typeface is distributed under the SIL Open Font License 1.1 (`extensao/fontes/OFL.txt`).

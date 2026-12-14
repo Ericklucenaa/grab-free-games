@@ -5,7 +5,7 @@ import lojas_falsas as L
 from navegador import chromium
 
 raiz = pathlib.Path(__file__).resolve().parent.parent
-tmp = pathlib.Path(tempfile.mkdtemp(prefix='grabzero-'))
+tmp = pathlib.Path(tempfile.mkdtemp(prefix='grab-free-games-'))
 subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=teste', '-keyout', str(tmp / 'k.pem'), '-out', str(tmp / 'c.pem')], check=True, capture_output=True)
 porta = L.ligar(tmp / 'c.pem', tmp / 'k.pem'); E = L.E
 

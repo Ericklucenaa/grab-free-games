@@ -275,7 +275,7 @@ export default {
   'inicio.amazon': 'Needs a Prime subscription',
 
   /* Settings */
-  'cfg.pagina': 'GrabZero settings',
+  'cfg.pagina': 'Grab Free Games settings',
   'cfg.secoes': 'Settings sections',
   'cfg.salva': 'Every change is saved right away.',
   'cfg.abrir-painel': 'Open panel',
@@ -321,7 +321,7 @@ export default {
   'cfg.outras': 'Show other stores',
   'cfg.outras-texto': 'I only tell you and show the link.',
   'cfg.sobre': 'About',
-  'cfg.gostou': 'Enjoying GrabZero?',
+  'cfg.gostou': 'Enjoying Grab Free Games?',
   'cfg.gostou-texto': 'It is free. If you want to support it, buy me a coffee.',
   'cfg.problema': 'Something not working?',
   'cfg.problema-texto': 'Copies what the extension recorded, without passwords or codes. It may include your account name, so check it before sending.',

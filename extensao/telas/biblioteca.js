@@ -72,7 +72,7 @@ export function prepararBiblioteca(refazer) {
   $('#exportar').onclick = () => {
     if (!ultima.length) return recado(t('livro.exportar-vazio'), { erro: true });
     const url = URL.createObjectURL(new Blob([paraCsv(ultima)], { type: 'text/csv;charset=utf-8' }));
-    const a = el('a', { href: url, download: `grabzero-${new Date().toLocaleDateString('sv')}.csv` });
+    const a = el('a', { href: url, download: `grab-free-games-${new Date().toLocaleDateString('sv')}.csv` });
     vista.raiz.body.append(a);
     a.click();
     a.remove();

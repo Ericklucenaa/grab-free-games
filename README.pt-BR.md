@@ -1,8 +1,8 @@
-# GrabZero
+# Grab Free Games
 
 [English](README.md) | **Português**
 
-Extensão para Chrome que encontra os jogos pagos que ficaram de graça na Epic Games, na Steam, na GOG, na IndieGala e na Amazon Prime e resgata na conta logada no navegador. Outras lojas aparecem só com o link. Até a versão 1.1 ela se chamava De Graça.
+Extensão para Chrome que encontra os jogos pagos que ficaram de graça na Epic Games, na Steam, na GOG, na IndieGala e na Amazon Prime e resgata na conta logada no navegador. Outras lojas aparecem só com o link. Ela já se chamou De Graça (até a 1.1) e GrabZero (2.0 e 2.1).
 
 <p>
   <img src="docs/ofertas.png" width="270" alt="Aba Ofertas com os jogos grátis, filtros por plataforma e seleção">
@@ -11,7 +11,7 @@ Extensão para Chrome que encontra os jogos pagos que ficaram de graça na Epic 
 </p>
 
 ## Instalar
-1. Baixe o arquivo `.zip` em [Releases](https://github.com/Ericklucenaa/grabzero/releases/latest) e extraia numa pasta que você não vá apagar.
+1. Baixe o arquivo `.zip` em [Releases](https://github.com/Ericklucenaa/grab-free-games/releases/latest) e extraia numa pasta que você não vá apagar.
 2. Abra `chrome://extensions` e ligue o **Modo do desenvolvedor**.
 3. Clique em **Carregar sem compactação** e escolha a pasta `extensao`.
 4. Fixe o ícone na barra e clique nele: o painel abre numa janela própria. A apresentação pergunta quais plataformas usar, confere os logins e deixa escolher entre resgatar só quando você pedir ou no automático.
@@ -31,7 +31,7 @@ O total economizado soma só os preços que as lojas informam, cada moeda à par
 ### Idioma e país
 A interface existe em inglês, português e espanhol. Ela começa no idioma do Chrome, ou em inglês se o Chrome estiver em outro. Dá para trocar na primeira tela ou em Configurações, na parte Aparência. As ofertas e os preços seguem o seu país, que a Steam descobre pela sua conta ou conexão.
 
-O GrabZero é desenvolvido e usado no Brasil. Os outros países foram cobertos por testes com lojas simuladas e pela leitura das listas públicas de ofertas, não por resgates de verdade.
+O Grab Free Games é desenvolvido e usado no Brasil. Os outros países foram cobertos por testes com lojas simuladas e pela leitura das listas públicas de ofertas, não por resgates de verdade.
 
 ### Atualizar
 Troque os arquivos da pasta pelos da versão nova e abra o painel. Histórico e configurações continuam. Se mudar o código, altere a versão no `manifest.json`: a extensão se recarrega ao abrir o painel ou na próxima busca.

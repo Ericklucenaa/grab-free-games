@@ -8,7 +8,7 @@ def confere(nome, ok, extra=''):
     global falhas; falhas += not ok
     print(('ok    ' if ok else 'FALHA ') + nome, extra)
 with sync_playwright() as p:
-    ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix='grabzero-'), executable_path=chromium(), headless=False, no_viewport=True, locale='pt-BR',
+    ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix='grab-free-games-'), executable_path=chromium(), headless=False, no_viewport=True, locale='pt-BR',
         args=['--headless=new', '--lang=pt-BR', '--screen-info={1920x1080}', '--host-resolver-rules=MAP * ~NOTFOUND', f'--disable-extensions-except={raiz / "extensao"}', f'--load-extension={raiz / "extensao"}'])
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event('serviceworker')
     eid = sw.url.split('/')[2]; aba = ctx.pages[0]; aba.wait_for_timeout(2500)

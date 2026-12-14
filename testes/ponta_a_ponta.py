@@ -5,7 +5,7 @@ import lojas_falsas as L
 from navegador import chromium
 
 raiz = pathlib.Path(__file__).resolve().parent.parent
-tmp = pathlib.Path(tempfile.mkdtemp(prefix='grabzero-'))
+tmp = pathlib.Path(tempfile.mkdtemp(prefix='grab-free-games-'))
 subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=teste', '-keyout', str(tmp / 'k.pem'), '-out', str(tmp / 'c.pem')], check=True, capture_output=True)
 porta = L.ligar(tmp / 'c.pem', tmp / 'k.pem')
 E = L.E
@@ -256,7 +256,7 @@ with sync_playwright() as p:
     confere('no Brasil, pergunta pelas ofertas do Brasil', {x[1:] for x in E['pedidos_pais']} == {('BR', 'pt-BR'), ('BR', 'brazilian')} and of('steam:app:100')['moeda'] == of('epic:ns:normal')['moeda'] == 'BRL', E['pedidos_pais'])
     total = pg.evaluate("chrome.storage.local.get('ofertas').then(s=>Object.keys(s.ofertas).length)")
     cf.locator('[name=idioma]').select_option('en')
-    confere('trocar o idioma muda as duas páginas e mantém tudo', ate(lambda: cf.locator('h1').inner_text() == 'Settings' and cf.title() == 'GrabZero settings' and pg.get_by_role('tab', name='Deals').is_visible() and pg.evaluate('document.documentElement.lang') == 'en', 8) and total == pg.evaluate("chrome.storage.local.get('ofertas').then(s=>Object.keys(s.ofertas).length)"), (cf.title(), pg.locator('#abas').inner_text()))
+    confere('trocar o idioma muda as duas páginas e mantém tudo', ate(lambda: cf.locator('h1').inner_text() == 'Settings' and cf.title() == 'Grab Free Games settings' and pg.get_by_role('tab', name='Deals').is_visible() and pg.evaluate('document.documentElement.lang') == 'en', 8) and total == pg.evaluate("chrome.storage.local.get('ofertas').then(s=>Object.keys(s.ofertas).length)"), (cf.title(), pg.locator('#abas').inner_text()))
     sobrou = re.compile(r'[ãõçáéíóúâêô]|\b(jogos?|loja|você|para|seus?)\b', re.I); titulos = [o['titulo'] for o in est()['ofertas'].values()]
     def em_ingles(x):
         texto = x.evaluate("document.body.innerText+' '+[...document.querySelectorAll('[title],[aria-label],[placeholder]')].map(e=>[e.title,e.ariaLabel,e.placeholder].join(' ')).join(' ')")

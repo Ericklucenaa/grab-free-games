@@ -1,11 +1,11 @@
 {
   "nome": {
-    "message": "GrabZero: juegos gratis en tu cuenta"
+    "message": "Grab Free Games"
   },
   "descricao": {
     "message": "Encuentra juegos de pago que ahora son gratis en Epic, Steam, GOG, IndieGala y Amazon Prime y los añade a tu cuenta."
   },
   "abrir": {
-    "message": "Abrir GrabZero"
+    "message": "Abrir Grab Free Games"
   }
 }

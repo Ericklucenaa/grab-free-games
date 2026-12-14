@@ -35,7 +35,7 @@ function mudar(fn) {
     if (novo) await chrome.storage.local.set(novo);
     await selo({ ...s, ...novo });
   });
-  fila = vez.catch((e) => console.error('[GrabZero]', e));
+  fila = vez.catch((e) => console.error('[Grab Free Games]', e));
   return vez;
 }
 const marcar = (id, dados) =>
@@ -64,7 +64,7 @@ async function avisar(id, titulo, mensagem, fica = false, preferencia = null) {
 /* ---------- Trabalho em fila: uma busca ou um resgate por vez ---------- */
 
 let trabalho = Promise.resolve();
-const emFila = (fn) => (trabalho = trabalho.then(fn).catch((e) => console.error('[GrabZero]', e)));
+const emFila = (fn) => (trabalho = trabalho.then(fn).catch((e) => console.error('[Grab Free Games]', e)));
 
 // As ofertas e os preços mudam de país para país. A Steam diz qual é, e a resposta vale por um dia.
 async function descobrirPais() {
@@ -372,7 +372,7 @@ async function resgatar(o, soltar, manual) {
   try {
     r = await RESGATES[o.loja](o, controle);
   } catch (e) {
-    console.error('[GrabZero]', e);
+    console.error('[Grab Free Games]', e);
     r = { sinal: 'tempo' };
   }
   ativos.delete(o.id);
@@ -701,7 +701,7 @@ async function montarPainel() {
       await chrome.storage.session.set({ janelaPainel: j.id });
       return;
     } catch (e) {
-      console.warn('[GrabZero] janela', e.message);
+      console.warn('[Grab Free Games] janela', e.message);
     }
   }
 }

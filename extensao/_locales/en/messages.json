@@ -1,11 +1,11 @@
 {
   "nome": {
-    "message": "GrabZero: Free Game Claimer"
+    "message": "Grab Free Games"
   },
   "descricao": {
     "message": "Finds paid games that became free on Epic, Steam, GOG, IndieGala and Amazon Prime, and claims them to your account."
   },
   "abrir": {
-    "message": "Open GrabZero"
+    "message": "Open Grab Free Games"
   }
 }

@@ -275,7 +275,7 @@ export default {
   'inicio.amazon': 'Precisa de assinatura Prime',
 
   /* Configurações */
-  'cfg.pagina': 'Configurações do GrabZero',
+  'cfg.pagina': 'Configurações do Grab Free Games',
   'cfg.secoes': 'Seções das configurações',
   'cfg.salva': 'Cada mudança é salva na hora.',
   'cfg.abrir-painel': 'Abrir painel',
@@ -321,7 +321,7 @@ export default {
   'cfg.outras': 'Mostrar outras lojas',
   'cfg.outras-texto': 'Só aviso e mostro o link.',
   'cfg.sobre': 'Sobre',
-  'cfg.gostou': 'Gostou do GrabZero?',
+  'cfg.gostou': 'Gostou do Grab Free Games?',
   'cfg.gostou-texto': 'Ele é gratuito. Se quiser apoiar, aceito um café.',
   'cfg.problema': 'Algo não funcionou?',
   'cfg.problema-texto': 'Copia o que a extensão registrou, sem senhas nem códigos. Pode ter o nome da sua conta: confira antes de enviar.',

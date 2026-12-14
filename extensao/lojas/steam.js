@@ -63,7 +63,7 @@ export async function contaSteam() {
 export function passoSteam(pacote) {
   if (location.pathname.startsWith('/agecheck') || document.querySelector('.agegate_birthday_selector')) return 'idade';
   if (document.readyState === 'loading') return 'andando';
-  if (globalThis.__grabZero) return 'pediu';
+  if (globalThis.__resgate) return 'pediu';
   if (location.pathname.startsWith('/freelicense')) return 'pediu';
   if (!document.querySelector('#account_pulldown')) return 'sem-login';
   const form = document.querySelector(`form[name="add_to_cart_${Number(pacote)}"]`);
@@ -71,7 +71,7 @@ export function passoSteam(pacote) {
   const acao = new URL(form.getAttribute('action'), location.href);
   const preco = form.parentElement.querySelector('.discount_final_price, .game_purchase_price')?.textContent ?? '';
   if (acao.origin !== location.origin || !acao.pathname.startsWith('/freelicense/addfreelicense') || /[1-9]/.test(preco)) return 'preco';
-  globalThis.__grabZero = true;
+  globalThis.__resgate = true;
   form.submit();
   return 'pediu';
 }
