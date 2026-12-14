@@ -1,0 +1,62 @@
+# De Graça
+
+Extensão para Chrome que encontra os jogos pagos que ficaram de graça na Epic Games, na Steam, na GOG, na IndieGala e na Amazon (Prime) e resgata na conta logada no navegador. Outras lojas aparecem só com o link.
+
+<p>
+  <img src="docs/ofertas.png" width="270" alt="Aba Ofertas com os jogos grátis, filtros por plataforma e seleção">
+  <img src="docs/biblioteca.png" width="270" alt="Aba Biblioteca com os jogos resgatados e o total economizado">
+  <img src="docs/claro.png" width="270" alt="Aba Ofertas no tema claro">
+</p>
+
+## Instalar
+1. Baixe o `de-graca-1.0.0.zip` em [Releases](https://github.com/Ericklucenaa/de-graca/releases/latest) e extraia numa pasta que você não vá apagar.
+2. Abra `chrome://extensions` e ligue o **Modo do desenvolvedor**.
+3. Clique em **Carregar sem compactação** e escolha a pasta `extensao`.
+4. Fixe o ícone na barra e clique nele: o painel abre numa janela própria. A apresentação pergunta quais plataformas usar, confere os logins e deixa escolher entre resgatar só quando você pedir ou no automático.
+
+## Usar
+- **Ofertas:** filtre, busque e ordene; marque o que quer e clique em **Resgatar**. O **×** descarta um jogo (dá para trazer de volta). Desmarcado ou descartado nunca é resgatado, nem no automático. No fim vem um resumo, com **Tentar de novo** para o que falhou.
+- **Em breve:** próximas ofertas e lembretes. Só a Epic anuncia antes. O lembrete precisa do Chrome aberto.
+- **Biblioteca:** o que já foi resgatado, quanto você economizou e **Exportar** (planilha CSV). Separa o que a loja confirmou do que você marcou.
+- **Contas:** ligue e desligue plataformas, veja o login e use **Entrar** ou **Verificar**. Na Epic e na Amazon, verificar abre uma página por um instante.
+- **Configurações:** resgate automático (pede autorização e pode ser limitado por plataforma), frequência, avisos, tema, modo compacto e o registro do que foi feito sozinho.
+- **Manter na frente** (alfinete): o painel fica por cima das outras janelas.
+- **Teclado:** setas trocam de aba e `/` vai para a busca.
+
+O total economizado soma só os preços que as lojas informam, cada moeda à parte.
+
+Para atualizar, troque os arquivos da pasta pelos da versão nova e abra o painel. Se mudar o código, altere a versão no `manifest.json`: a extensão se recarrega ao abrir o painel ou na próxima busca.
+
+## Como funciona
+- **Steam:** lê as ofertas com 100% de desconto, envia o formulário "Adicionar à conta" do pacote grátis e confere na biblioteca.
+- **Epic:** lê a lista oficial de grátis, abre a página em segundo plano, clica em "Obter" e só confirma ("Add to library") com o preço em R$ 0,00. Esse clique aceita o contrato e declara maioridade. Jogo fora da região é ignorado.
+- **GOG:** lê a promoção na página inicial e pede o resgate. A GOG pode assinar a newsletter nesse pedido.
+- **IndieGala:** lê `freebies.indiegala.com` e faz na página do jogo o mesmo pedido do botão "Add to library".
+- **Amazon:** precisa de Prime. A consulta é feita de dentro da página do Luna, que abre por um instante em segundo plano a cada busca. Cada jogo tem um destino: app Amazon Games (direto), Epic (exige ligar as contas uma vez) ou um código para GOG e outras, que fica em Ofertas, no quadro **Falta ativar**.
+- **Página que só funciona à vista:** se a loja parar de responder em segundo plano, a página vai para uma janelinha e, se preciso, vem para a frente por um instante.
+- **Sem login:** a plataforma é pulada e um aviso no fim diz onde falta entrar. Depois de entrar pelo botão **Entrar**, os jogos pulados são resgatados.
+- **Extras:** o GamerPower mostra grátis da Epic fora da lista semanal e de outras lojas.
+- Captcha, idade, PIN e login ficam com você (contrato também, a menos que você ligue o aceite em Configurações): a página fica aberta e a extensão avisa.
+- Nenhum dado da sua conta sai do navegador: não há servidor, senha guardada nem rastreamento.
+
+## Antes de usar
+- Precisa do Chrome 120 ou mais novo, com as contas das lojas já logadas.
+- Algumas lojas restringem ferramentas automáticas nos termos de uso. Leia os da sua e use por sua conta.
+- Projeto independente, sem ligação com Epic Games, Valve, GOG, IndieGala ou Amazon.
+
+## Se uma loja mudar o site
+Os textos e seletores ficam em `extensao/lojas/`, na função `passo…` de cada loja.
+
+## Testes
+    node --test testes/regras.test.mjs
+    python testes/ponta_a_ponta.py     # lojas falsas, não usa conta nenhuma
+    python testes/escondida.py         # abas escondidas de verdade (o Playwright não simula isso)
+    python testes/popup.py             # janela do painel
+    python testes/capturas.py pasta    # capturas do painel
+
+Os testes em Python usam o Playwright com o Chromium dele e, nas lojas falsas, o `openssl`.
+
+## Apoiar
+Se a extensão te ajudou, dá para [pagar um café](https://buymeacoffee.com/ShiftF13).
+
+A fonte Archivo é distribuída sob a SIL Open Font License 1.1 (`extensao/fontes/OFL.txt`).

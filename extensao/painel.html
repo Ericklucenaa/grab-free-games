@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De Graça</title>
+<link rel="stylesheet" href="painel.css">
+</head>
+<body hidden>
+<div id="painel" hidden>
+  <header class="topo">
+    <div class="titulo">
+      <h1>De Graça</h1>
+      <a class="icone" id="cafe" href="https://buymeacoffee.com/ShiftF13" target="_blank" rel="noopener" aria-label="Buy me a coffee" title="Buy me a coffee"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v2"/><path d="M10 2v2"/><path d="M14 2v2"/></svg></a>
+      <button type="button" class="icone" id="buscar" aria-label="Buscar agora" title="Buscar agora"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+      <button type="button" class="icone" id="fixar" aria-label="Manter na frente" title="Manter na frente das outras janelas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
+    </div>
+    <div class="abas" id="abas" role="tablist" aria-label="Seções">
+      <button type="button" role="tab" id="aba-ofertas" aria-controls="tela-ofertas" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 21V7"/><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>Ofertas</button>
+      <button type="button" role="tab" id="aba-breve" aria-controls="tela-breve" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M3 10h18"/><path d="M8 2v5"/><path d="M16 2v5"/></svg>Em breve</button>
+      <button type="button" role="tab" id="aba-biblioteca" aria-controls="tela-biblioteca" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16"/><path d="M8 8v12"/><path d="M12 4v16"/><path d="M15.5 5.5l4.5 14"/></svg>Biblioteca</button>
+      <button type="button" role="tab" id="aba-contas" aria-controls="tela-contas" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Contas</button>
+      <button type="button" role="tab" id="aba-config" aria-controls="tela-config" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9"/><path d="M19 7h1"/><path d="M4 17h1"/><path d="M11 17h9"/><path d="M16 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/><path d="M8 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>Configurações</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="tela-ofertas" role="tabpanel" aria-labelledby="aba-ofertas">
+      <div class="resumo">
+        <h2 id="quantos"></h2>
+        <p id="economizado"></p>
+      </div>
+      <div id="faixas"></div>
+      <div class="ferramentas" id="ferramentas" hidden>
+        <input type="search" id="busca" placeholder="Buscar jogo" aria-label="Buscar jogo">
+        <select id="ordem" aria-label="Ordenar"><option value="fim">Acaba antes</option><option value="preco">Maior preço</option><option value="nome">Nome</option></select>
+      </div>
+      <div class="fichas" id="filtros" role="group" aria-label="Filtrar por plataforma" hidden></div>
+      <div class="barra">
+        <label id="selecao" hidden><input type="checkbox" id="todos">Selecionar todos <span id="marcados"></span></label>
+        <p id="situacao" role="status"></p>
+      </div>
+      <div class="grade" id="grade"></div>
+      <div id="nada"></div>
+      <p class="apoio" id="notas"></p>
+      <details id="outras" open hidden><summary>Outras lojas <span></span></summary><p class="apoio">Estas você resgata pela página. Lista do <a href="https://www.gamerpower.com/" target="_blank" rel="noopener">GamerPower</a>.</p><ul class="linhas"></ul></details>
+      <details id="descartados" hidden><summary>Descartados <span></span></summary><ul class="linhas"></ul></details>
+    </section>
+
+    <section id="tela-breve" role="tabpanel" aria-labelledby="aba-breve" hidden>
+      <div class="resumo"><h2>Próximas ofertas</h2><p id="nota-breve"></p></div>
+      <ul id="proximos"></ul>
+      <div id="sem-proximos"></div>
+    </section>
+
+    <section id="tela-biblioteca" role="tabpanel" aria-labelledby="aba-biblioteca" hidden>
+      <div class="resumo com-acao">
+        <div><h2 id="pegos"></h2><p id="total"></p></div>
+        <button type="button" class="botao suave" id="exportar" title="Baixa uma planilha com os jogos da lista">Exportar</button>
+      </div>
+      <ul class="por-loja" id="por-loja"></ul>
+      <div id="livros">
+        <div class="ferramentas">
+          <input type="search" id="busca-livro" placeholder="Buscar na biblioteca" aria-label="Buscar na biblioteca">
+          <select id="ordem-livro" aria-label="Ordenar"><option value="recentes">Mais recentes</option><option value="nome">Nome</option><option value="preco">Maior preço</option></select>
+          <select id="origem" aria-label="Filtrar por confirmação"><option value="tudo">Todas as situações</option><option value="loja">Confirmados pela loja</option><option value="voce">Marcados por você</option><option value="possui">Já possuía</option><option value="antigo">Registros antigos</option></select>
+        </div>
+        <div class="fichas" id="filtros-livro" role="group" aria-label="Filtrar por plataforma"></div>
+        <ul class="linhas cheias" id="estante"></ul>
+        <div id="mais"></div>
+      </div>
+      <div id="sem-livros"></div>
+      <details id="atividade" hidden><summary>Atividade</summary><ul></ul></details>
+    </section>
+
+    <section id="tela-contas" role="tabpanel" aria-labelledby="aba-contas" hidden>
+      <div class="resumo"><h2>Plataformas</h2><p>Uso a conta em que você já está conectado neste Chrome. Não vejo nem guardo sua senha.</p></div>
+      <ul class="contas" id="plataformas"></ul>
+    </section>
+
+    <section id="tela-config" role="tabpanel" aria-labelledby="aba-config" hidden>
+      <form id="ajustes">
+        <fieldset>
+          <legend>Resgate</legend>
+          <div class="grupo">
+            <label class="chave"><span>Resgate automático<small id="quando-autorizou"></small></span><input type="checkbox" role="switch" name="auto"></label>
+            <label class="campo"><span>Procurar jogos</span>
+              <select name="intervaloHoras"><option value="3">a cada 3 horas</option><option value="6">a cada 6 horas</option><option value="12">a cada 12 horas</option><option value="24">uma vez por dia</option></select></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Por plataforma</legend>
+          <div class="grupo" id="por-plataforma"></div>
+          <div id="extra-epic">
+            <label class="chave"><span>Aceitar contratos à parte<small>Alguns jogos da Epic mostram um contrato próprio. Desligado, eu te chamo para ler.</small></span><input type="checkbox" role="switch" name="aceitarTermos"></label>
+          </div>
+          <div id="extra-steam">
+            <label class="chave"><span>Incluir DLCs<small>Só as de jogos que você já tem.</small></span><input type="checkbox" role="switch" name="dlc"></label>
+            <label class="campo"><span>Nota mínima</span>
+              <select name="notaMinima"><option value="0">qualquer</option><option value="70">70% positivas</option><option value="80">80% positivas</option><option value="90">90% positivas</option></select></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Avisos do Windows</legend>
+          <div class="grupo">
+            <label class="chave"><span>Mostrar avisos<small>Inclui pedidos de login e lembretes.</small></span><input type="checkbox" role="switch" name="avisos"></label>
+            <label class="chave"><span>Novas ofertas</span><input type="checkbox" role="switch" name="avisarNovas"></label>
+            <label class="chave"><span>Último dia de uma oferta</span><input type="checkbox" role="switch" name="avisarExpirando"></label>
+            <label class="chave"><span>Jogos resgatados</span><input type="checkbox" role="switch" name="avisarResgates"></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Aparência</legend>
+          <div class="grupo">
+            <div class="campo" role="radiogroup" aria-label="Tema"><span>Tema</span>
+              <span class="opcoes"><label><input type="radio" name="tema" value="auto">Automático</label><label><input type="radio" name="tema" value="claro">Claro</label><label><input type="radio" name="tema" value="escuro">Escuro</label></span></div>
+            <label class="chave"><span>Modo compacto<small>Ofertas em lista, com capas menores.</small></span><input type="checkbox" role="switch" name="compacto"></label>
+            <label class="chave"><span>Mostrar outras lojas<small>Só aviso e mostro o link.</small></span><input type="checkbox" role="switch" name="outras"></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Sobre</legend>
+          <div class="grupo">
+            <div class="campo"><span>Gostou da extensão?<small>Ela é gratuita. Se quiser apoiar, aceito um café.</small></span><a class="botao suave" href="https://buymeacoffee.com/ShiftF13" target="_blank" rel="noopener">Buy me a coffee</a></div>
+            <div class="campo"><span id="versao"></span><button type="button" class="botao suave" id="rever">Rever apresentação</button></div>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  </main>
+
+  <footer class="caixa" id="caixa">
+    <div id="progresso" role="status" hidden><p><strong></strong><span></span></p><progress aria-label="Andamento do resgate"></progress></div>
+    <button type="button" class="botao" id="resgatar"></button>
+    <p class="apoio" id="depois"></p>
+  </footer>
+</div>
+
+<form id="inicio" hidden>
+  <div class="passos"><progress id="passo-barra" max="3" value="1" aria-label="Passo da apresentação"></progress><span id="passo"></span></div>
+  <section id="passo-1">
+    <h1 tabindex="-1">Jogos pagos que ficaram de graça, na sua conta</h1>
+    <p class="explica">Procuro as ofertas nas lojas e resgato para você. De quais lojas quer receber?</p>
+    <div class="grupo" id="escolher"></div>
+  </section>
+  <section id="passo-2" hidden>
+    <h1 tabindex="-1">Entre nas suas contas</h1>
+    <p class="explica">Uso o login que já está neste Chrome, sem ver sua senha. Loja sem login é pulada, e você pode entrar depois.</p>
+    <ul class="contas" id="conferir"></ul>
+  </section>
+  <section id="passo-3" hidden>
+    <h1 tabindex="-1">Como quer resgatar?</h1>
+    <div class="grupo modos">
+      <label class="chave"><input type="radio" name="modo" value="manual" checked><span>Eu escolho<small>Você vê a lista, seleciona e clica em Resgatar.</small></span></label>
+      <label class="chave"><input type="radio" name="modo" value="auto"><span>Automático<small>Pego cada jogo novo sozinho, a começar pelos de agora. Você pode desligar quando quiser.</small></span></label>
+    </div>
+    <p class="explica">Nos dois modos, só confirmo com o total em R$ 0,00. Na Epic, o botão final também aceita o contrato do jogo e declara que você tem mais de 18 anos. Na GOG, o resgate pode assinar a newsletter.</p>
+    <div class="grupo"><label class="chave"><span>Avisos do Windows<small>Novas ofertas, último dia e jogos resgatados.</small></span><input type="checkbox" role="switch" name="avisos"></label></div>
+  </section>
+  <footer class="caixa"><button type="button" class="botao suave" id="voltar">Voltar</button><button type="submit" class="botao" id="avancar"></button></footer>
+</form>
+
+<dialog id="autorizar" aria-labelledby="autorizar-titulo">
+  <form method="dialog">
+    <h2 id="autorizar-titulo">Autorizar o resgate automático?</h2>
+    <p>Vou resgatar sozinho os jogos grátis das plataformas ligadas, a começar pelos que estão selecionados agora. O que você desmarcar ou descartar fica de fora.</p>
+    <p>Só confirmo com o total em R$ 0,00. Na Epic, isso também aceita o contrato do jogo e declara que você tem mais de 18 anos. Na GOG, pode assinar a newsletter.</p>
+    <p>Tudo o que eu fizer fica anotado em Biblioteca, Atividade.</p>
+    <div class="acoes"><button value="nao" class="botao suave">Agora não</button><button value="sim" class="botao">Autorizar</button></div>
+  </form>
+</dialog>
+<div id="recado" role="status" hidden></div>
+<script type="module" src="painel.js"></script>
+</body>
+</html>

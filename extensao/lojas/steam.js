@@ -1,0 +1,57 @@
+import { lerSteamBusca, lerSteamDetalhe } from '../regras.js';
+
+const LOJA = 'https://store.steampowered.com';
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function pegar(caminho, opcoes) {
+  const r = await fetch(LOJA + caminho, { cache: 'no-store', signal: AbortSignal.timeout(20000), ...opcoes });
+  if (!r.ok) throw new Error(`A Steam respondeu com erro ${r.status}.`);
+  return r.json();
+}
+
+export async function listarSteam() {
+  const itens = [];
+  for (let inicio = 0; inicio < 150; inicio += 50) {
+    const j = await pegar(`/search/results/?query&start=${inicio}&count=50&maxprice=free&specials=1&infinite=1&cc=br&l=brazilian`, { credentials: 'omit' });
+    if (j.success !== 1 || typeof j.results_html !== 'string') throw new Error('A Steam mudou o formato da busca.');
+    itens.push(...lerSteamBusca(j.results_html));
+    if (inicio + 50 >= j.total_count) break;
+  }
+  const ofertas = [];
+  for (const item of itens) {
+    let detalhe = null;
+    if (item.tipo === 'app') {
+      try {
+        detalhe = await pegar(`/api/appdetails?appids=${item.numero}&cc=br&l=brazilian`, { credentials: 'omit' });
+      } catch {
+        // Sem o detalhe a oferta ainda aparece, só não dá para resgatar sozinho.
+      }
+      await pausa(250);
+    }
+    ofertas.push(lerSteamDetalhe(item, detalhe));
+  }
+  return ofertas;
+}
+
+// O que já existe na conta logada neste navegador. Deslogado, a Steam devolve listas vazias.
+export async function contaSteam() {
+  const j = await pegar(`/dynamicstore/userdata/?t=${Date.now()}`, { credentials: 'include' });
+  return { apps: new Set(j.rgOwnedApps ?? []), pacotes: new Set(j.rgOwnedPackages ?? []) };
+}
+
+// Roda dentro da página do jogo. Envia o mesmo formulário do botão "Adicionar à conta".
+export function passoSteam(pacote) {
+  if (location.pathname.startsWith('/agecheck') || document.querySelector('.agegate_birthday_selector')) return 'idade';
+  if (document.readyState === 'loading') return 'andando';
+  if (globalThis.__deGraca) return 'pediu';
+  if (location.pathname.startsWith('/freelicense')) return 'pediu';
+  if (!document.querySelector('#account_pulldown')) return 'sem-login';
+  const form = document.querySelector(`form[name="add_to_cart_${Number(pacote)}"]`);
+  if (!form) return 'preco';
+  const acao = new URL(form.getAttribute('action'), location.href);
+  const preco = form.parentElement.querySelector('.discount_final_price, .game_purchase_price')?.textContent ?? '';
+  if (acao.origin !== location.origin || !acao.pathname.startsWith('/freelicense/addfreelicense') || /[1-9]/.test(preco)) return 'preco';
+  globalThis.__deGraca = true;
+  form.submit();
+  return 'pediu';
+}
