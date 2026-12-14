@@ -52,6 +52,9 @@ with sync_playwright() as p:
     sw.on('console', lambda m: print('   [fundo]', m.text) if 'extras' in m.text or m.type == 'error' else None)
     confere('busca sozinha ao instalar', ate(lambda: est().get('ultimaBusca')))
     confere('primeira vez: abre a apresentação', pg.locator('#inicio').is_visible() and not pg.locator('#painel').is_visible())
+    seletor = pg.locator('#inicio [name=idioma]'); confere('primeira tela: idioma do Chrome já escolhido', seletor.input_value() == 'pt' and seletor.is_visible())
+    for codigo, botao in (('es', 'Continuar'), ('en', 'Continue'), ('pt', 'Continuar')):
+        seletor.select_option(codigo); confere(f'primeira tela troca para {codigo}', ate(lambda: est()['config'].get('idioma') == codigo and pg.locator('#avancar').inner_text() == botao and pg.evaluate('document.documentElement.lang')[:2] == codigo, 8))
     pg.get_by_role('button', name='Continuar').click(); confere('apresentação mostra as contas', pg.get_by_role('button', name='Verificar login: Steam').is_visible())
     pg.get_by_role('button', name='Continuar').click(); pg.locator('#inicio [value=auto]').check()
     confere('modo automático pede autorização no botão', pg.locator('#avancar').inner_text() == 'Autorizar e começar')
@@ -262,6 +265,10 @@ with sync_playwright() as p:
     for n in ('Upcoming', 'Library', 'Accounts', 'Deals'):
         aba(n); pg.wait_for_timeout(200); r = em_ingles(pg); confere(f'nada em português em {n}', not r[0], r)
     r = em_ingles(cf); confere('nada em português em Settings', not r[0], r)
+    cf.locator('[name=idioma]').select_option('es'); confere('em espanhol também', ate(lambda: cf.locator('h1').inner_text() == 'Configuración' and pg.get_by_role('tab', name='Próximas').is_visible() and pg.evaluate('document.documentElement.lang') == 'es', 8))
+    for n in ('Próximas', 'Biblioteca', 'Cuentas', 'Ofertas'): aba(n); pg.wait_for_timeout(150); confere(f'{n}: cabe na largura, em espanhol', pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+    tam = cf.viewport_size; cf.set_viewport_size({'width': 390, 'height': 780}); sobra = cf.evaluate("(()=>{const p=document.querySelector('#pais'),r=document.createRange();r.selectNodeContents(p);return r.getBoundingClientRect().right-p.parentElement.getBoundingClientRect().right})()"); confere('país cabe na linha em tela estreita', sobra <= .5, sobra); cf.set_viewport_size(tam)
+    cf.locator('[name=idioma]').select_option('en'); ate(lambda: pg.get_by_role('tab', name='Deals').is_visible(), 8)
     E['pais'] = 'DE'; E['pedidos_pais'].clear(); E['logado'] = True; E['epic_fora'] = False; E['epic'] = [L.epic(k, k) for k in L.FORA]
     pg.evaluate("chrome.storage.local.remove('pais').then(()=>chrome.runtime.sendMessage({acao:'buscar'}))"); ate(lambda: of('epic:ns:fora-euro')); ate(lambda: not est()['buscando'])
     confere('na Alemanha, ofertas e preços de lá, em inglês', {x[1:] for x in E['pedidos_pais']} == {('DE', 'en-US'), ('DE', 'english')} and of('epic:ns:fora-euro')['moeda'] == 'EUR' and '€99.90' in pg.locator('#grade').inner_text(), (E['pedidos_pais'], of('epic:ns:fora-euro'), pg.locator('#grade').inner_text()[:300]))

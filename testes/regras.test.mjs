@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import en from '../extensao/idiomas/en.js';
+import es from '../extensao/idiomas/es.js';
 import pt from '../extensao/idiomas/pt.js';
 import { local, t, usarIdioma } from '../extensao/idioma.js';
 import { CONFIG_PADRAO, COR_DA_SITUACAO, MOTIVOS, atualizarConfig, economia, enderecoEpicValido, faltaOJogo, juntar, lerAmazon, lerEpic, lerExtras, lerGog, lerIndieGala, lerSteamBusca, lerSteamDetalhe, lerSteamPrazo, organizar, paraCsv, passaNoFiltro, proximaBusca, quantoFalta, resgatarSozinho, semEntidades, sinalPrincipal, situacao } from '../extensao/regras.js';
@@ -177,7 +178,7 @@ test('busca, ordem, economia e planilha', () => {
   assert.ok(paraCsv([{ titulo: 'X', loja: 'gog', estado: 'resgatada', precoCheio: 9.5, moeda: 'EUR', url: 'https://x' }]).endsWith('"X","GOG","Claimed","","Old record","","9.50","EUR","https://x"'));
 });
 
-test('idioma: português só para quem usa português, ou o que a pessoa escolher', () => {
+test('idioma: o do Chrome, inglês se não houver, ou o que a pessoa escolher', () => {
   const com = (...a) => [usarIdioma(...a), local];
   assert.deepEqual(com('auto', 'pt-BR'), ['pt', 'pt-BR']);
   assert.deepEqual(com('auto', 'pt-PT'), ['pt', 'pt-PT']);
@@ -185,15 +186,20 @@ test('idioma: português só para quem usa português, ou o que a pessoa escolhe
   assert.deepEqual(com('auto', 'de'), ['en', 'en-GB']);
   assert.deepEqual(com('en', 'pt-BR'), ['en', 'en-GB']);
   assert.deepEqual(com('pt', 'en-US'), ['pt', 'pt-BR']);
+  assert.deepEqual(com('auto', 'es-419'), ['es', 'es-419']);
+  assert.deepEqual(com('es', 'pt-BR'), ['es', 'es']);
   assert.deepEqual(com(undefined, 'ptx'), ['en', 'en-GB']);
 });
 
-test('os dois idiomas têm os mesmos textos, e tudo o que o código pede existe', () => {
-  assert.deepEqual(Object.keys(pt).sort(), Object.keys(en).sort());
-  for (const k of Object.keys(en)) {
-    assert.equal(typeof pt[k], typeof en[k], k);
-    if (typeof en[k] === 'function') assert.equal(pt[k].length, en[k].length, k);
+test('todos os idiomas têm os mesmos textos, e tudo o que o código pede existe', () => {
+  for (const outro of [pt, es]) {
+    assert.deepEqual(Object.keys(outro), Object.keys(en));
+    for (const k of Object.keys(en)) {
+      assert.equal(typeof outro[k], typeof en[k], k);
+      if (typeof en[k] === 'function') assert.equal(outro[k].length, en[k].length, k);
+    }
   }
+  assert.doesNotMatch(Object.values(es).join(' '), /[ãõçêâôà]/); // nada em português no espanhol
   const base = new URL('../extensao/', import.meta.url);
   const arquivos = readdirSync(base, { recursive: true }).map((x) => x.replaceAll('\\', '/')).filter((x) => /\.(js|html)$/.test(x) && !x.startsWith('idiomas/'));
   const fonte = arquivos.map((x) => readFileSync(new URL(x, base), 'utf8')).join('\n');

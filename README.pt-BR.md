@@ -29,7 +29,7 @@ Extensão para Chrome que encontra os jogos pagos que ficaram de graça na Epic 
 O total economizado soma só os preços que as lojas informam, cada moeda à parte.
 
 ### Idioma e país
-A interface fica em português quando o Chrome está em português e em inglês nos demais casos. Dá para trocar em Configurações. As ofertas e os preços seguem o seu país, que a Steam descobre pela sua conta ou conexão.
+A interface existe em inglês, português e espanhol. Ela começa no idioma do Chrome, ou em inglês se o Chrome estiver em outro. Dá para trocar na primeira tela ou em Configurações, na parte Aparência. As ofertas e os preços seguem o seu país, que a Steam descobre pela sua conta ou conexão.
 
 O GrabZero é desenvolvido e usado no Brasil. Os outros países foram cobertos por testes com lojas simuladas e pela leitura das listas públicas de ofertas, não por resgates de verdade.
 
@@ -62,7 +62,7 @@ Os textos e seletores das páginas ficam em `extensao/lojas/`, na função `pass
     python testes/ponta_a_ponta.py       # lojas falsas, não usa conta nenhuma
     python testes/escondida.py           # abas escondidas de verdade (o Playwright não simula isso)
     python testes/popup.py               # janela do painel
-    python testes/capturas.py pasta pt   # capturas do painel (en ou pt)
+    python testes/capturas.py pasta pt   # capturas do painel (en, pt ou es)
 
 Os testes em Python usam o Playwright com o Chromium dele e, nas lojas falsas, o `openssl`.
 

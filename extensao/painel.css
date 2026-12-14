@@ -257,6 +257,7 @@ legend { padding: 0 0 8px; font-size: 15px; font-weight: 600; }
 .grupo > * + *, .plataforma > * + * { border-top: 1px solid var(--risco); }
 .chave, .campo { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 48px; padding: 10px 0; }
 .chave > span, .campo > span { font-weight: 500; min-width: 0; }
+.campo > #pais { flex: none; max-width: 45%; text-align: right; }
 .grupo small { display: block; font-size: 13px; font-weight: 400; color: var(--apoio); }
 .grupo select, .grupo .opcoes { background-color: var(--toque); border-color: transparent; flex: none; }
 .plataforma > * + * { margin-left: 16px; }
@@ -333,6 +334,7 @@ dialog .acoes { justify-content: flex-end; }
 #inicio .caixa { display: flex; gap: 8px; }
 #avancar { flex: 1; }
 .passos span { white-space: nowrap; }
+.passos select { min-height: 32px; font-size: 13px; }
 #inicio h1 + .grupo { margin-top: 16px; }
 .modos .chave { justify-content: flex-start; gap: 12px; }
 #inicio .contas { grid-template-columns: 1fr; }

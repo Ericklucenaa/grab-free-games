@@ -1,4 +1,4 @@
-import { Falha, lingua } from '../idioma.js';
+import { Falha, idiomaNa } from '../idioma.js';
 import { NOME_LOJA, lerSteamBusca, lerSteamDetalhe, lerSteamPrazo } from '../regras.js';
 
 const LOJA = 'https://store.steampowered.com';
@@ -27,7 +27,7 @@ async function prazo(app, pais) {
 }
 
 export async function listarSteam(antes, pais) {
-  const onde = `cc=${pais}&l=${lingua === 'pt' ? 'brazilian' : 'english'}`;
+  const onde = `cc=${pais}&l=${idiomaNa('steam')}`;
   const itens = [];
   for (let inicio = 0; inicio < 150; inicio += 50) {
     const j = await pegar(`/search/results/?query&start=${inicio}&count=50&maxprice=free&specials=1&infinite=1&${onde}`, { credentials: 'omit' });

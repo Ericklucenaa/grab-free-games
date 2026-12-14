@@ -1,8 +1,8 @@
-import { Falha, lingua } from '../idioma.js';
+import { Falha, idiomaNa } from '../idioma.js';
 import { NOME_LOJA, lerEpic } from '../regras.js';
 
 export async function listarEpic(pais) {
-  const lista = new URLSearchParams({ locale: lingua === 'pt' ? 'pt-BR' : 'en-US', country: pais, allowCountries: pais });
+  const lista = new URLSearchParams({ locale: idiomaNa('epic'), country: pais, allowCountries: pais });
   const r = await fetch(`https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?${lista}`, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Falha('erro.resposta', NOME_LOJA.epic, r.status);
   return lerEpic(await r.json());

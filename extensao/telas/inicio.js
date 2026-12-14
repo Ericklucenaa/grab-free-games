@@ -1,5 +1,5 @@
 // Apresentação da primeira vez: lojas, contas, avisos e modo de resgate.
-import { t } from '../idioma.js';
+import { lingua, t } from '../idioma.js';
 import { NOME_LOJA, PLATAFORMAS } from '../regras.js';
 import { $, el, encher, pedir, vista } from './base.js';
 import { assinaturaDaConta, cartaoDaConta } from './contas.js';
@@ -18,6 +18,8 @@ export function desenharInicio(s, c, refazer) {
   $('#avancar').textContent = t(passo < ULTIMO ? 'inicio.continuar' : automatico() ? 'inicio.autorizar' : 'inicio.comecar');
   $('#avancar').disabled = !ligadas.length;
   f.elements.avisos.checked = c.avisos;
+  f.elements.idioma.value = lingua;
+  f.elements.idioma.hidden = passo > 1; // trocar recarrega a página, que volta ao começo
 
   encher($('#escolher'), PLATAFORMAS, (l) => l, (l) => String(c.lojas[l]), (l) =>
     el('label', { className: 'chave' }, el('span', {}, NOME_LOJA[l], el('small', { textContent: t(`inicio.${l}`) })),
@@ -39,5 +41,6 @@ export function desenharInicio(s, c, refazer) {
   f.onchange = ({ target: campo }) => {
     if (campo.name === 'avisos') pedir('config', { mudanca: { avisos: campo.checked } });
     if (campo.name === 'modo') refazer();
+    if (campo.name === 'idioma') pedir('config', { mudanca: { idioma: campo.value } });
   };
 }

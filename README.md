@@ -29,7 +29,7 @@ A Chrome extension that finds paid games that became free on Epic Games, Steam, 
 The total saved only adds up prices the stores provide, with each currency kept apart.
 
 ### Language and country
-The interface is in Portuguese when Chrome is in Portuguese and in English otherwise. You can change it in Settings. Offers and prices follow your country, which Steam detects from your account or connection.
+The interface is available in English, Portuguese and Spanish. It starts in Chrome's language, or in English when Chrome uses another one. You can change it on the first screen or in Settings, under Appearance. Offers and prices follow your country, which Steam detects from your account or connection.
 
 GrabZero is developed and used in Brazil. Other countries are covered by tests with simulated stores and by reading the public offer lists, not by real claims. If something fails where you live, open an issue with the text from **Copy diagnostics**. It may include your account name, so check it first.
 
@@ -62,7 +62,7 @@ Page texts and selectors are in `extensao/lojas/`, in the `passo…` function of
     python testes/ponta_a_ponta.py       # simulated stores, no real account
     python testes/escondida.py           # tabs that are really hidden (Playwright does not simulate this)
     python testes/popup.py               # the panel window
-    python testes/capturas.py folder en  # panel screenshots (en or pt)
+    python testes/capturas.py folder en  # panel screenshots (en, pt or es)
 
 The Python tests use Playwright with its own Chromium and, for the simulated stores, `openssl`.
 

@@ -1,5 +1,5 @@
 """Capturas do painel com as ofertas reais do dia (só consulta, sem login). Os estados são montados no armazenamento.
-Uso: capturas.py <pasta> [en|pt]"""
+Uso: capturas.py <pasta> [en|pt|es]"""
 import pathlib, sys, tempfile, time
 from playwright.sync_api import sync_playwright
 from navegador import chromium
@@ -7,10 +7,12 @@ raiz = pathlib.Path(__file__).resolve().parent.parent
 sai = pathlib.Path(sys.argv[1]); sai.mkdir(exist_ok=True)
 pt = sys.argv[2:] == ['pt']
 NOMES = {'Continuar': 'Continue', 'Começar': 'Start', 'Em breve': 'Upcoming', 'Biblioteca': 'Library', 'Contas': 'Accounts', 'Ofertas': 'Deals', 'Configurações': 'Settings', 'Sobre': 'About', 'Resgate': 'Claiming', 'Resgate automático': 'Automatic claim'}
+es = sys.argv[2:] == ['es']
+if es: NOMES = {'Continuar': 'Continuar', 'Começar': 'Empezar', 'Em breve': 'Próximas', 'Biblioteca': 'Biblioteca', 'Contas': 'Cuentas', 'Ofertas': 'Ofertas', 'Configurações': 'Configuración', 'Sobre': 'Acerca de', 'Resgate': 'Reclamar', 'Resgate automático': 'Modo automático'}
 T = lambda x: x if pt else NOMES[x]
 with sync_playwright() as p:
-    ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix='grabzero-'), executable_path=chromium(), headless=False, viewport={'width': 424, 'height': 780}, locale='pt-BR' if pt else 'en-US', timezone_id='America/Sao_Paulo' if pt else 'America/New_York', device_scale_factor=1.5, color_scheme='dark',
-        args=['--headless=new', f"--lang={'pt-BR' if pt else 'en-US'}", f'--disable-extensions-except={raiz / "extensao"}', f'--load-extension={raiz / "extensao"}'])
+    ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix='grabzero-'), executable_path=chromium(), headless=False, viewport={'width': 424, 'height': 780}, locale='pt-BR' if pt else 'es-MX' if es else 'en-US', timezone_id='America/Sao_Paulo' if pt else 'America/New_York', device_scale_factor=1.5, color_scheme='dark',
+        args=['--headless=new', f"--lang={'pt-BR' if pt else 'es-MX' if es else 'en-US'}", f'--disable-extensions-except={raiz / "extensao"}', f'--load-extension={raiz / "extensao"}'])
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event('serviceworker')
     pg = ctx.new_page(); erros = []; pg.on('pageerror', lambda e: erros.append(str(e))); pg.on('console', lambda m: erros.append(m.text) if m.type == 'error' and 'net::' not in m.text else None)
     pg.goto(f'chrome-extension://{sw.url.split("/")[2]}/painel.html')
@@ -25,8 +27,8 @@ with sync_playwright() as p:
     for _ in range(80):
         if pg.evaluate("chrome.storage.local.get(['ultimaBusca','buscando']).then(s=>!!s.ultimaBusca&&!s.buscando)"): break
         time.sleep(.5)
-    if not pt:  # em inglês, com as ofertas e os preços dos Estados Unidos
-        pg.evaluate("chrome.storage.local.set({pais:{codigo:'US',em:Date.now()}}).then(()=>chrome.runtime.sendMessage({acao:'buscar'}))"); time.sleep(1)
+    if not pt:  # ofertas e preços dos Estados Unidos ou do México
+        pg.evaluate("chrome.storage.local.set({pais:{codigo:'" + ('MX' if es else 'US') + "',em:Date.now()}}).then(()=>chrome.runtime.sendMessage({acao:'buscar'}))"); time.sleep(1)
         for _ in range(80):
             if pg.evaluate("chrome.storage.local.get('buscando').then(s=>!s.buscando)"): break
             time.sleep(.5)
