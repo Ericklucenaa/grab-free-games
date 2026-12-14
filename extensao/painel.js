@@ -1,25 +1,20 @@
-import { CONFIG_PADRAO } from './regras.js';
-import { $, botaoCheio, el, pedir, recado, vista } from './telas/base.js';
+import { $, botaoCheio, completar, el, pedir, recado, vestir, vista } from './telas/base.js';
 import { desenharBiblioteca, prepararBiblioteca } from './telas/biblioteca.js';
 import { desenharBreve } from './telas/breve.js';
-import { desenharConfig, prepararConfig } from './telas/config.js';
 import { desenharContas } from './telas/contas.js';
 import { desenharInicio } from './telas/inicio.js';
 import { desenharOfertas, prepararOfertas } from './telas/ofertas.js';
 
-const ABAS = ['ofertas', 'breve', 'biblioteca', 'contas', 'config'];
-const DESENHAR = { ofertas: desenharOfertas, breve: desenharBreve, biblioteca: desenharBiblioteca, contas: (s, c) => desenharContas(s, c, desenhar), config: desenharConfig };
+const ABAS = ['ofertas', 'breve', 'biblioteca', 'contas'];
+const DESENHAR = { ofertas: desenharOfertas, breve: desenharBreve, biblioteca: desenharBiblioteca, contas: (s, c) => desenharContas(s, c, desenhar) };
 let aba = 'ofertas';
 let estado = {};
 
 function desenhar() {
   const s = estado;
-  const g = s.config ?? {};
-  const c = { ...CONFIG_PADRAO, ...g, lojas: { ...CONFIG_PADRAO.lojas, ...g.lojas }, autoLojas: { ...CONFIG_PADRAO.autoLojas, ...g.autoLojas } };
+  const c = completar(s.config);
   const focado = vista.raiz.activeElement?.dataset?.foco;
-  const html = vista.raiz.documentElement;
-  html.dataset.tema = c.tema;
-  html.toggleAttribute('data-compacto', c.compacto);
+  vestir(c);
 
   const apresentando = !(c.iniciado || c.confirmado); // "confirmado" é de antes da 1.6
   $('#inicio').hidden = !apresentando;
@@ -104,10 +99,10 @@ async function prender() {
 $('#fixar').hidden = !('documentPictureInPicture' in window);
 $('#fixar').onclick = () => prender().catch((e) => recado(`Não consegui prender na frente: ${e.message}`, { erro: true }));
 $('#buscar').onclick = () => pedir('buscar');
+$('#config').onclick = () => pedir('configuracoes');
 
 prepararOfertas(desenhar);
 prepararBiblioteca(desenhar);
-prepararConfig();
 chrome.storage.onChanged.addListener((_, area) => { if (area === 'local') redesenhar(); });
 setInterval(desenhar, 30e3); // a contagem regressiva anda mesmo sem novidade
 await redesenhar();

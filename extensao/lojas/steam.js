@@ -1,4 +1,4 @@
-import { lerSteamBusca, lerSteamDetalhe } from '../regras.js';
+import { lerSteamBusca, lerSteamDetalhe, lerSteamPrazo } from '../regras.js';
 
 const LOJA = 'https://store.steampowered.com';
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -9,7 +9,17 @@ async function pegar(caminho, opcoes) {
   return r.json();
 }
 
-export async function listarSteam() {
+// Só a página do jogo diz até quando é grátis. Sem isso a oferta continua valendo, só que sem prazo.
+async function prazo(app) {
+  try {
+    const r = await fetch(`${LOJA}/app/${app}/?l=english&cc=br`, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15000) });
+    return r.ok ? lerSteamPrazo(await r.text()) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function listarSteam(antes = {}) {
   const itens = [];
   for (let inicio = 0; inicio < 150; inicio += 50) {
     const j = await pegar(`/search/results/?query&start=${inicio}&count=50&maxprice=free&specials=1&infinite=1&cc=br&l=brazilian`, { credentials: 'omit' });
@@ -28,7 +38,9 @@ export async function listarSteam() {
       }
       await pausa(250);
     }
-    ofertas.push(lerSteamDetalhe(item, detalhe));
+    const o = lerSteamDetalhe(item, detalhe);
+    if (o.app && o.pacote) o.fim = (await prazo(o.app)) ?? antes[o.id]?.fim ?? null;
+    ofertas.push(o);
   }
   return ofertas;
 }

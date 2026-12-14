@@ -1,6 +1,6 @@
 import {
   ENTREGA, MOTIVOS, NOME_LOJA, PLATAFORMAS, SITUACAO,
-  economia, escolhida, expirando, foraDaRegiao, jaESua, organizar, passaNoFiltro, quantoFalta, situacao, valeTentar, vencida,
+  economia, escolhida, expirando, faltaOJogo, foraDaRegiao, jaESua, organizar, passaNoFiltro, quantoFalta, situacao, valeTentar, vencida,
 } from '../regras.js';
 import {
   $, CURTO, botaoCheio, botaoSuave, botaoTexto, capa, dia, dinheiro, el, encher, filtros, hora, icone, jogos, juntos, linkDoJogo,
@@ -47,7 +47,7 @@ function cartao(o, st) {
     : o.loja === 'steam' && !o.pacote ? MOTIVOS['sem-pacote'] : null;
   const quer = escolhida(o);
   const destino = ENTREGA[o.entrega];
-  const origem = [NOME_LOJA[o.loja], o.tipo === 'dlc' && (o.jogoBase ? `DLC de ${o.jogoBase.nome}` : 'DLC'), destino && (destino.codigo ? `código para ${destino.nome}` : `vai para ${destino.nome}`)].filter(Boolean).join(', ');
+  const origem = [NOME_LOJA[o.loja], o.tipo === 'dlc' && !o.jogoBase && 'DLC', destino && (destino.codigo ? `código para ${destino.nome}` : `vai para ${destino.nome}`)].filter(Boolean).join(', ');
   const tirar = !trabalhando && botaoTirar(o);
   const fim = ['disponivel', 'expirando'].includes(st) && prazo(o);
   return el('article', { className: `jogo${texto ? ' largo' : ''}${quer ? '' : ' deixado'}` },
@@ -57,6 +57,7 @@ function cartao(o, st) {
     el('div', { className: 'corpo' },
       el('p', { className: 'origem', textContent: origem, title: origem }),
       el('h3', { title: o.titulo }, linkDoJogo(o, { textContent: o.titulo, foco: `titulo ${o.id}` })),
+      o.jogoBase && el('p', { className: 'de-quem', textContent: `DLC de ${o.jogoBase.nome}`, title: `DLC de ${o.jogoBase.nome}` }),
       el('p', { className: 'preco' }, el('strong', { textContent: 'Grátis' }), o.precoCheio && el('s', { textContent: dinheiro(o.precoCheio, o.moeda), ariaLabel: `Preço normal: ${dinheiro(o.precoCheio, o.moeda)}` })),
       el('p', { className: `situacao ${SITUACAO[st].cor}`, title: o.fim ? `Até ${dia(o.fim)}${o.soDia ? '' : `, ${hora(o.fim)}`}` : 'A loja não informou até quando' },
         el('strong', { textContent: SITUACAO[st].nome }), fim && el('span', { textContent: fim })),
@@ -67,7 +68,7 @@ function cartao(o, st) {
 }
 
 const linha = (o, detalhe, ...acao) =>
-  el('li', {}, capa(o, 'mini'), el('div', {}, el('strong', {}, linkDoJogo(o, { textContent: o.titulo, foco: `linha ${o.id}` })), el('span', { textContent: detalhe })), el('div', { className: 'pilha' }, ...acao));
+  el('li', {}, capa(o, 'mini'), el('div', {}, el('strong', {}, linkDoJogo(o, { textContent: o.titulo, foco: `linha ${o.id}` })), ...[detalhe].flat().map((textContent) => el('span', { textContent }))), el('div', { className: 'pilha' }, ...acao));
 
 /* ---------- Faixas: só o que pede atenção ---------- */
 
@@ -179,15 +180,21 @@ export function desenharOfertas(s, c) {
   encher($('#nada'), nada ? [nada] : [], () => 'nada', (n) => JSON.stringify(n), ([titulo, texto, botao, fazer]) => vazio(titulo, texto, botao && botaoSuave(botao, null, 'nada', fazer)));
 
   const notas = [];
-  const ocultas = todas.filter((o) => o.ativa && !jaESua(o) && !o.descartada && !vencida(o) && c.lojas[o.loja] && !passaNoFiltro(o, c) && !foraDaRegiao(o));
-  const dlcs = ocultas.filter((o) => o.tipo === 'dlc').length;
-  if (ocultas.length) {
-    notas.push(dlcs === ocultas.length ? (dlcs === 1 ? '1 DLC grátis escondida: falta o jogo principal ou está fora das suas preferências.' : `${dlcs} DLCs grátis escondidas: falta o jogo principal ou estão fora das suas preferências.`)
-      : `${plural(ocultas.length, 'oferta escondida', 'ofertas escondidas')} pelas suas preferências.`);
-  }
+  const ocultas = todas.filter((o) => o.ativa && !jaESua(o) && !o.descartada && !vencida(o) && c.lojas[o.loja] && !passaNoFiltro(o, c) && !foraDaRegiao(o) && !faltaOJogo(o, c));
+  if (ocultas.length) notas.push(`${plural(ocultas.length, 'oferta escondida', 'ofertas escondidas')} pelas suas preferências.`);
   const semRegiao = todas.filter((o) => o.ativa && foraDaRegiao(o) && !vencida(o)).length;
   if (semRegiao) notas.push(semRegiao === 1 ? '1 jogo ignorado: indisponível na sua região.' : `${semRegiao} jogos ignorados: indisponíveis na sua região.`);
   $('#notas').textContent = notas.join(' ');
+
+  // DLC grátis de jogo que falta: aparece com o nome do jogo e o caminho até ele
+  const semJogo = organizar(todas.filter((o) => faltaOJogo(o, c)), { busca: filtro.busca });
+  $('#dlcs').hidden = !semJogo.length || !['todas', 'steam'].includes(filtro.loja);
+  $('#dlcs summary span').textContent = semJogo.length;
+  $('#ver-dlcs').hidden = $('#dlcs').hidden || lista.length < 3; // com a lista curta elas já estão à vista
+  $('#ver-dlcs').textContent = `${plural(semJogo.length, 'DLC grátis pede', 'DLCs grátis pedem')} o jogo principal`;
+  encher($('#dlcs ul'), semJogo, (o) => o.id, (o) => JSON.stringify([o, prazo(o)]), (o) => linha(o,
+    [o.jogoBase && `Precisa de ${o.jogoBase.nome}`, [o.precoCheio && `De ${dinheiro(o.precoCheio, o.moeda)} por grátis`, prazo(o)].filter(Boolean).join(', ')].filter(Boolean),
+    o.jogoBase && botaoTexto('Ver o jogo', `Ver o jogo ${o.jogoBase.nome}`, `base ${o.id}`, () => pedir('abrir-base', { id: o.id })), botaoTirar(o)));
 
   const outras = organizar(todas.filter((o) => o.ativa && o.loja === 'outras' && !o.descartada && c.lojas.outras && !vencida(o)), { busca: filtro.busca });
   $('#outras').hidden = !outras.length || filtro.loja !== 'todas';
@@ -227,5 +234,10 @@ export function prepararOfertas(refazer) {
   $('#ordem').value = filtro.ordem;
   if (!$('#ordem').value) $('#ordem').value = filtro.ordem = 'fim';
   $('#ordem').onchange = (e) => { filtro.ordem = e.target.value; localStorage.setItem('ordem', filtro.ordem); refazer(); };
+  $('#ver-dlcs').onclick = () => {
+    $('#dlcs').open = true;
+    $('#dlcs').scrollIntoView({ block: 'start' });
+    $('#dlcs summary').focus({ preventScroll: true });
+  };
   $('#resgatar').onclick = () => pedir('resgatar-selecionadas');
 }

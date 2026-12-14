@@ -1,5 +1,5 @@
 // Peças usadas por todas as telas.
-import { NOME_LOJA } from '../regras.js';
+import { CONFIG_PADRAO, NOME_LOJA } from '../regras.js';
 
 export const vista = { raiz: document }; // a raiz muda quando o painel fica preso na frente
 export const $ = (s) => vista.raiz.querySelector(s);
@@ -10,6 +10,16 @@ export function el(tag, props = {}, ...filhos) {
   if (foco) e.dataset.foco = foco; // para devolver o foco do teclado depois de redesenhar
   e.append(...filhos.filter((f) => f !== null && f !== undefined && f !== false && f !== ''));
   return e;
+}
+
+// A configuração gravada, completada com o padrão, e o tema aplicado à página.
+export function completar(g = {}) {
+  return { ...CONFIG_PADRAO, ...g, lojas: { ...CONFIG_PADRAO.lojas, ...g.lojas }, autoLojas: { ...CONFIG_PADRAO.autoLojas, ...g.autoLojas } };
+}
+export function vestir(c) {
+  const html = vista.raiz.documentElement;
+  html.dataset.tema = c.tema;
+  html.toggleAttribute('data-compacto', c.compacto);
 }
 
 const TRACOS = {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CONFIG_PADRAO, atualizarConfig, economia, enderecoEpicValido, juntar, lerAmazon, lerEpic, lerExtras, lerGog, lerIndieGala, lerSteamBusca, lerSteamDetalhe, organizar, paraCsv, passaNoFiltro, proximaBusca, quantoFalta, resgatarSozinho, semEntidades, sinalPrincipal, situacao } from '../extensao/regras.js';
+import { CONFIG_PADRAO, atualizarConfig, economia, enderecoEpicValido, faltaOJogo, juntar, lerAmazon, lerEpic, lerExtras, lerGog, lerIndieGala, lerSteamBusca, lerSteamDetalhe, lerSteamPrazo, organizar, paraCsv, passaNoFiltro, proximaBusca, quantoFalta, resgatarSozinho, semEntidades, sinalPrincipal, situacao } from '../extensao/regras.js';
 
 const ler = (n) => JSON.parse(readFileSync(new URL(`./dados/${n}`, import.meta.url)));
 const AGORA = Date.parse('2026-12-14T02:00:00Z');
@@ -33,6 +33,23 @@ test('Steam: lê a busca e o pacote grátis (dados reais)', () => {
   assert.equal(o.precoCheio, 11.99);
   assert.deepEqual(o.jogoBase, { app: 2738170, nome: 'Edge of Memories' });
   assert.equal(lerSteamDetalhe(itens[1], null).pacote, null);
+});
+
+test('Steam: prazo na hora do Pacífico', () => {
+  const em = (t, agora) => { const x = lerSteamPrazo(`Free to keep when you get it before ${t}.\t\tSome limitations apply.`, Date.parse(agora)); return x && new Date(x).toISOString(); };
+  assert.equal(em('25 Dec @ 10:00am', '2026-12-14T12:00Z'), '2026-12-25T18:00:00.000Z');
+  assert.equal(em('3 Jan @ 12:30pm', '2026-12-20T12:00Z'), '2027-01-03T20:30:00.000Z');
+  assert.equal(em('Jul 12 @ 10:00am', '2026-07-01T12:00Z'), '2026-07-12T17:00:00.000Z'); // horário de verão
+  assert.equal(em('10 Dec @ 10:00am', '2026-12-14T12:00Z'), null); // já passou
+  assert.equal(lerSteamPrazo('<p>Free to Play</p>'), null);
+});
+
+test('DLC de jogo que falta aparece à parte', () => {
+  const o = { loja: 'steam', tipo: 'dlc', ativa: true, estado: 'atencao', motivo: 'precisa-base' };
+  assert.ok(faltaOJogo(o, CONFIG_PADRAO));
+  assert.ok(!faltaOJogo({ ...o, descartada: true }, CONFIG_PADRAO));
+  assert.ok(!faltaOJogo({ ...o, estado: 'nova', motivo: null }, CONFIG_PADRAO));
+  assert.ok(!faltaOJogo(o, { ...CONFIG_PADRAO, dlc: false }));
 });
 
 test('filtros e resgate sozinho', () => {

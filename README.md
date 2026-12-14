@@ -9,17 +9,18 @@ Extensão para Chrome que encontra os jogos pagos que ficaram de graça na Epic 
 </p>
 
 ## Instalar
-1. Baixe o `de-graca-1.0.0.zip` em [Releases](https://github.com/Ericklucenaa/de-graca/releases/latest) e extraia numa pasta que você não vá apagar.
+1. Baixe o arquivo `.zip` em [Releases](https://github.com/Ericklucenaa/de-graca/releases/latest) e extraia numa pasta que você não vá apagar.
 2. Abra `chrome://extensions` e ligue o **Modo do desenvolvedor**.
 3. Clique em **Carregar sem compactação** e escolha a pasta `extensao`.
 4. Fixe o ícone na barra e clique nele: o painel abre numa janela própria. A apresentação pergunta quais plataformas usar, confere os logins e deixa escolher entre resgatar só quando você pedir ou no automático.
 
 ## Usar
 - **Ofertas:** filtre, busque e ordene; marque o que quer e clique em **Resgatar**. O **×** descarta um jogo (dá para trazer de volta). Desmarcado ou descartado nunca é resgatado, nem no automático. No fim vem um resumo, com **Tentar de novo** para o que falhou.
+- **DLCs:** as de jogos que você tem entram na lista. As de jogos que faltam aparecem à parte, com o nome do jogo principal e o link dele.
 - **Em breve:** próximas ofertas e lembretes. Só a Epic anuncia antes. O lembrete precisa do Chrome aberto.
 - **Biblioteca:** o que já foi resgatado, quanto você economizou e **Exportar** (planilha CSV). Separa o que a loja confirmou do que você marcou.
 - **Contas:** ligue e desligue plataformas, veja o login e use **Entrar** ou **Verificar**. Na Epic e na Amazon, verificar abre uma página por um instante.
-- **Configurações:** resgate automático (pede autorização e pode ser limitado por plataforma), frequência, avisos, tema, modo compacto e o registro do que foi feito sozinho.
+- **Configurações** (engrenagem, abre numa aba): resgate automático (pede autorização e pode ser limitado por plataforma), frequência, avisos, tema, modo compacto e **Copiar diagnóstico**, para quando algo não funcionar.
 - **Manter na frente** (alfinete): o painel fica por cima das outras janelas.
 - **Teclado:** setas trocam de aba e `/` vai para a busca.
 
@@ -38,6 +39,8 @@ Para atualizar, troque os arquivos da pasta pelos da versão nova e abra o paine
 - **Extras:** o GamerPower mostra grátis da Epic fora da lista semanal e de outras lojas.
 - Captcha, idade, PIN e login ficam com você (contrato também, a menos que você ligue o aceite em Configurações): a página fica aberta e a extensão avisa.
 - Nenhum dado da sua conta sai do navegador: não há servidor, senha guardada nem rastreamento.
+
+- **Prazo e login da Steam:** o prazo vem da página do jogo. O login da Steam no navegador vence em 24 horas e só se renova quando uma página dela abre, então a extensão abre a loja escondida por alguns segundos, no máximo uma vez por dia.
 
 ## Antes de usar
 - Precisa do Chrome 120 ou mais novo, com as contas das lojas já logadas.

@@ -1,5 +1,5 @@
 """Carrega a extensão num Chromium isolado e resgata nas lojas falsas. Não toca em conta nenhuma."""
-import pathlib, re, subprocess, sys, tempfile, time
+import json, pathlib, re, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
 import lojas_falsas as L
 from navegador import chromium
@@ -22,10 +22,14 @@ falhas = 0
 def loja(nome, liga):
     aba('Contas'); pg.get_by_role('switch', name=f'Usar {nome}').set_checked(liga); pg.wait_for_timeout(300); aba('Ofertas')
 def aba(nome): pg.get_by_role('tab', name=nome).click()
+def ajustes():
+    with ctx.expect_page() as nova: pg.get_by_role('button', name='Configurações').click()
+    nova.value.on('pageerror', lambda e: erros.append(str(e))); nova.value.locator('#ajustes').wait_for(); return nova.value
 def confere(nome, ok, extra=''):
     global falhas; falhas += not ok
     print(('ok    ' if ok else 'FALHA ') + nome, '' if ok else extra, flush=True)
 
+E['steam_prazo'] = f"<p>Free to keep when you get it before {L.daqui(6)}.</p>"
 with sync_playwright() as p:
     ctx = p.chromium.launch_persistent_context(str(tmp / 'perfil'), executable_path=chromium(), headless=False, viewport={'width': 424, 'height': 780}, locale='pt-BR', accept_downloads=True,
         args=['--headless=new', f'--disable-extensions-except={raiz / "extensao"}', f'--load-extension={raiz / "extensao"}', '--ignore-certificate-errors', f'--host-resolver-rules=MAP * 127.0.0.1:{porta}'])
@@ -55,7 +59,10 @@ with sync_playwright() as p:
     confere('escolheu manual: automático fica desligado', est()['config']['iniciado'] and not est()['config']['auto'])
     pg.evaluate("chrome.runtime.sendMessage({acao:'config',mudanca:{auto:true,autorizado:1}})"); pg.wait_for_timeout(300)
     confere('automático não liga sem autorização', not est()['config']['auto'] and not est()['config']['autorizado'])
-    confere('lista as ofertas e esconde a DLC sem jogo base', pg.get_by_text('1 DLC grátis escondida').count() == 1)
+    confere('DLC sem o jogo: mostra o nome dela, o do jogo e o prazo', all(t in pg.locator('#dlcs').inner_text() for t in ('DLCs de jogos que você não tem 1', 'Pacote Extra', 'Precisa de Jogo Base', 'De R$', 'por grátis, acaba em 5 dias')) and pg.locator('#grade').get_by_text('Pacote Extra').count() == 0, pg.locator('#dlcs').inner_text())
+    pg.locator('#ver-dlcs').click(); confere('atalho no topo leva às DLCs', pg.evaluate("(e=>e.getBoundingClientRect().top<innerHeight&&document.activeElement===e)(document.querySelector('#dlcs summary'))"))
+    with ctx.expect_page() as nova: pg.get_by_role('button', name='Ver o jogo Jogo Base').click()
+    confere('e leva ao jogo principal', '/app/999/' in nova.value.url, nova.value.url); nova.value.close()
     confere('jogo da biblioteca da Steam já sai marcado', of('steam:app:10').get('estado') == 'ja-tinha')
     confere('título com & aparece certo', pg.get_by_text('Jogo & Cia').count() == 1)
     aba('Em breve'); confere('próximo grátis aparece', pg.get_by_text('Jogo surpresa').count() == 1)
@@ -116,9 +123,14 @@ with sync_playwright() as p:
     confere('desmarcado e descartado não são resgatados', E['ig_donos'] == {'horta', 'antigo'} and of('indiegala:depois')['estado'] == 'nova' and of('indiegala:chato')['estado'] == 'nova', E['ig_donos'])
     E['ig'].append('nova'); pg.evaluate("chrome.runtime.sendMessage({acao:'buscar'})"); ate(lambda: of('indiegala:nova')); pg.wait_for_timeout(1500); ate(lambda: not est()['buscando'])
     confere('automático desligado: jogo novo espera o clique', of('indiegala:nova')['estado'] == 'nova' and 'nova' not in E['ig_donos'])
-    aba('Configurações'); pg.get_by_role('switch', name='Resgate automático').click(); pg.get_by_role('button', name='Agora não').click(); pg.wait_for_timeout(300)
-    confere('"Agora não" mantém desligado', not est()['config']['auto'] and not pg.get_by_role('switch', name='Resgate automático').is_checked())
-    pg.get_by_role('switch', name='Resgate automático').click(); pg.get_by_role('button', name='Autorizar', exact=True).click()
+    cf = ajustes(); confere('configurações abrem numa aba à parte', cf.url.endswith('config.html') and cf.locator('#indice a').count() == 5 and pg.locator('#painel').is_visible())
+    padrao = cf.evaluate("import('./regras.js').then(r=>r.CONFIG_PADRAO)"); lidos = cf.evaluate("Object.fromEntries([...document.querySelectorAll('#ajustes [type=checkbox]')].map(x=>[x.name,x.checked]))")
+    confere('cada chave mostra o valor gravado', all(lidos[k] == est()['config'].get(k, padrao[k]) for k in ('auto', 'avisos', 'avisarNovas', 'avisarExpirando', 'avisarResgates', 'compacto', 'dlc', 'aceitarTermos')), lidos)
+    n = len(ctx.pages); pg.get_by_role('button', name='Configurações').click(); pg.wait_for_timeout(500); confere('e clicar de novo não abre outra', len(ctx.pages) == n)
+    cf.locator('#indice').get_by_text('Sobre').click(); confere('índice leva à seção', ate(lambda: cf.locator('#indice [aria-current]').inner_text() == 'Sobre' and cf.evaluate("document.activeElement.textContent") == 'Sobre', 5))
+    cf.get_by_role('switch', name='Resgate automático').click(); cf.get_by_role('button', name='Agora não').click(); pg.wait_for_timeout(300)
+    confere('"Agora não" mantém desligado', not est()['config']['auto'] and not cf.get_by_role('switch', name='Resgate automático').is_checked())
+    cf.get_by_role('switch', name='Resgate automático').click(); cf.get_by_role('button', name='Autorizar', exact=True).click()
     confere('autorizado: pega o jogo novo sozinho', ate(lambda: of('indiegala:nova').get('estado') == 'resgatada') and of('indiegala:nova')['por'] == 'auto' and bool(est()['config']['autorizado']), of('indiegala:nova'))
     ate(lambda: not est()['rodada']); aba('Ofertas')
     confere('registra o que fez sozinho', any(a['tipo'] == 'resgatado' and a['loja'] == 'indiegala' and not a['manual'] for a in est()['atividades']) and any(a['tipo'] == 'autorizado' for a in est()['atividades']), est()['atividades'][:4])
@@ -188,7 +200,7 @@ with sync_playwright() as p:
     loja('GOG', True); pg.wait_for_timeout(500); pg.locator('#resgatar').click()
     confere('GOG: marcada resgata', ate(lambda: of('gog:gp:4').get('estado') == 'resgatada'), of('gog:gp:4'))
     ate(lambda: not est()['atual'] and not est()['buscando'])
-    aba('Configurações'); pg.get_by_role('switch', name='Aceitar contratos à parte').check(); pg.wait_for_timeout(300); aba('Ofertas'); E['epic_fora'] = False; E['logado'] = True; E['termos_ok'] = False
+    cf.get_by_role('switch', name='Aceitar contratos à parte').check(); pg.wait_for_timeout(300); aba('Ofertas'); E['epic_fora'] = False; E['logado'] = True; E['termos_ok'] = False
     novo('contrato', 'Contrato Autorizado')
     confere('contrato: aceita se a pessoa autorizou', ate(lambda: of('epic:ns:contrato').get('estado') == 'resgatada'), of('epic:ns:contrato'))
     ate(lambda: not est()['atual'] and not est()['buscando'])
@@ -204,12 +216,22 @@ with sync_playwright() as p:
     confere('enquanto não entra, nada acontece', 'n0' not in E['ig_donos'])
     E['ig_logado'] = True; nova.value.reload()
     confere('depois do login, resgata os pulados sozinha', ate(lambda: {f'n{i}' for i in range(6)} <= E['ig_donos'] and not est()['rodada'], 60) and not est()['pulados'].get('indiegala'), (E['ig_donos'], est()['pulados']))
+    # Login da Steam vencido: uma visita à loja renova. Se a pessoa saiu mesmo, tenta uma vez só.
+    ate(lambda: not est()['buscando'] and not est()['rodada']); E['steam'].append(dict(app=300, t='Depois de Um Dia', tipo='game', nota=90)); E['steam_logado'] = False; E['steam_volta'] = True; E['steam_visitas'] = 0
+    pg.evaluate("chrome.storage.local.remove('renovouSteam').then(()=>chrome.runtime.sendMessage({acao:'buscar'}))")
+    confere('login da Steam vencido: renova e resgata', ate(lambda: of('steam:app:300').get('estado') == 'resgatada') and E['steam_visitas'] == 1 and est()['contas']['steam'] is True, (of('steam:app:300'), E['steam_visitas'], est()['contas']))
+    confere('a página da renovação fecha sozinha', ate(lambda: not any(x.url == 'https://store.steampowered.com/' for x in ctx.pages), 5), [x.url for x in ctx.pages])
+    ate(lambda: not est()['buscando'] and not est()['rodada']); E['steam'].append(dict(app=400, t='Saiu Mesmo', tipo='game', nota=90)); E['steam_logado'] = E['steam_volta'] = False
+    pg.evaluate("chrome.storage.local.remove('renovouSteam').then(()=>chrome.runtime.sendMessage({acao:'buscar'}))"); ate(lambda: of('steam:app:400')); ate(lambda: est()['contas']['steam'] is False and not est()['rodada'] and not est()['buscando'])
+    pg.evaluate("chrome.runtime.sendMessage({acao:'verificar'})"); pg.wait_for_timeout(1500)
+    confere('saiu da Steam: tenta uma vez e pede o login', E['steam_visitas'] == 2 and est()['contas']['steam'] is False and of('steam:app:400')['estado'] == 'nova', (E['steam_visitas'], est()['contas'], of('steam:app:400')))
+    E['steam_logado'] = True; aba('Contas'); pg.get_by_role('button', name='Verificar login: Steam').click(); confere('verificar login da Steam', ate(lambda: est()['contas']['steam'] is True, 10)); aba('Ofertas')
     confere('DLC sem o jogo base: explica', ate(lambda: of('steam:app:200').get('motivo') == 'precisa-base'), of('steam:app:200'))
     # Lembrete e último dia: adianta o relógio do que está gravado
     pg.evaluate("chrome.storage.local.get(['lembretes','emBreve']).then(s=>chrome.storage.local.set({emBreve:[],lembretes:{'epic:ns:surpresa':{titulo:'Jogo surpresa',loja:'epic',inicio:Date.now()}}})).then(()=>chrome.alarms.create('lembrete|epic:ns:surpresa',{when:Date.now()+500}))")
     confere('lembrete toca quando a oferta começa', ate(lambda: 'lembrete|epic:ns:surpresa' in pg.evaluate('chrome.notifications.getAll()'), 60) and not est()['lembretes'], (pg.evaluate('chrome.notifications.getAll()'), est()['lembretes']))
     ate(lambda: not est()['buscando'] and not est()['rodada'])
-    aba('Configurações'); pg.get_by_role('switch', name='Resgate automático').click(); pg.wait_for_timeout(400); confere('automático desliga sem pergunta', not est()['config']['auto'])
+    cf.get_by_role('switch', name='Resgate automático').click(); pg.wait_for_timeout(400); confere('automático desliga sem pergunta', not est()['config']['auto'])
     E['epic'] = [L.epic('ultimo', 'Último Dia', fim=5)]; pg.evaluate("chrome.runtime.sendMessage({acao:'buscar'})")
     confere('avisa no último dia', ate(lambda: 'expirando' in pg.evaluate('chrome.notifications.getAll()') and of('epic:ns:ultimo').get('avisouFim')), pg.evaluate('chrome.notifications.getAll()'))
     aba('Ofertas'); confere('mostra que está expirando', ate(lambda: pg.locator('#grade').get_by_text('Expirando').count() >= 1, 5), pg.locator('#grade').inner_text())
@@ -223,7 +245,10 @@ with sync_playwright() as p:
     confere('café aponta para a página certa', pg.locator('#cafe').get_attribute('href') == 'https://buymeacoffee.com/ShiftF13')
     # Teclado e tema
     pg.get_by_role('tab', name='Biblioteca').focus(); pg.keyboard.press('ArrowRight'); confere('setas trocam de aba', pg.locator('#tela-contas').is_visible() and pg.evaluate('document.activeElement.id') == 'aba-contas')
-    aba('Configurações'); pg.locator('#tela-config label:has([value=claro])').click(); confere('tema claro', ate(lambda: pg.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(243, 244, 246)', 5), pg.evaluate("getComputedStyle(document.documentElement).backgroundColor"))
+    cf.locator('label:has([value=claro])').click(); confere('tema claro nas duas páginas', ate(lambda: cf.evaluate("document.documentElement.dataset.tema") == 'claro' and pg.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(243, 244, 246)', 5), pg.evaluate("getComputedStyle(document.documentElement).backgroundColor"))
+    ctx.grant_permissions(['clipboard-read', 'clipboard-write']); cf.bring_to_front(); cf.get_by_role('button', name='Copiar diagnóstico').click(); cf.get_by_text('Diagnóstico copiado').wait_for(); d = json.loads(cf.evaluate('navigator.clipboard.readText()'))
+    confere('diagnóstico: diz a versão e os problemas, sem os códigos', d['versao'] and d['ofertas'] and d['paginas'] and 'codigo' not in json.dumps(d).replace('codigos', ''), list(d))
+    cf.get_by_role('button', name='Rever apresentação').click(); confere('rever apresentação leva ao painel', ate(lambda: pg.locator('#inicio').is_visible(), 5)); pg.evaluate("chrome.runtime.sendMessage({acao:'comecar',auto:false})")
     confere('histórico mantido', sum(o['estado'] == 'resgatada' for o in est()['ofertas'].values()) >= 7)
     confere('agenda a próxima busca', pg.evaluate("chrome.alarms.get('busca').then(a=>a.scheduledTime>Date.now())"))
     confere('painel sem erros', not erros, erros)

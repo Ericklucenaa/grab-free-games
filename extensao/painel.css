@@ -57,7 +57,7 @@ main > section { animation: surge .18s ease-out; }
 .topo { position: sticky; top: 0; z-index: 3; background: var(--fundo); border-bottom: 1px solid var(--risco); }
 .titulo { display: flex; align-items: center; gap: 2px; padding: 8px 10px 2px 16px; }
 .titulo h1 { font-size: 17px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; margin-right: auto; }
-.abas { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; padding: 0 6px; }
+.abas { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 6px; }
 .abas button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 7px 5px 9px; border: 0; background: none; color: var(--apoio); font-size: 12px; font-weight: 500; transition: color .15s; }
 .abas button:hover { color: var(--texto); }
 .abas button::after { content: ''; position: absolute; inset: auto 5px -1px; height: 2px; border-radius: 2px; background: var(--verde); transform: scaleX(0); transition: transform .18s ease-out; }
@@ -71,6 +71,8 @@ main > section { animation: surge .18s ease-out; }
 .resumo { margin-bottom: 14px; }
 .resumo p { color: var(--apoio); margin-top: 2px; }
 .resumo p:empty { display: none; }
+#ver-dlcs { min-height: 28px; margin: 2px 0 -6px -8px; padding: 0 8px; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+#dlcs { scroll-margin-top: 110px; }
 .com-acao { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 
 /* Faixas */
@@ -130,6 +132,7 @@ option { background: var(--cartao); }
 .jogo h3 { margin-top: 1px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 h3 a, .linhas strong a { text-decoration: none; }
 h3 a:hover, .linhas strong a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.de-quem { margin-top: 2px; font-size: 12.5px; line-height: 1.3; color: var(--apoio); overflow-wrap: anywhere; }
 .preco { margin-top: 5px; display: flex; align-items: baseline; gap: 7px; }
 .preco strong { font-weight: 700; color: var(--verde); }
 .preco s { font-size: 13px; color: var(--apoio); }
@@ -178,7 +181,7 @@ progress::-webkit-progress-value { background: var(--marca); border-radius: 3px;
 [data-compacto] .jogo:not(.largo, .esqueleto) .capa { border-radius: 6px; }
 [data-compacto] .jogo:not(.largo, .esqueleto) .corpo { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; padding: 7px 6px 7px 12px; }
 [data-compacto] .jogo:not(.largo) h3 { -webkit-line-clamp: 1; margin: 0; }
-[data-compacto] .jogo:not(.largo) :is(.origem, .pe .texto) { display: none; }
+[data-compacto] .jogo:not(.largo) :is(.origem, .de-quem, .pe .texto) { display: none; }
 [data-compacto] .jogo:not(.largo) .preco { grid-area: 1 / 2; margin: 0; }
 [data-compacto] .jogo:not(.largo) .situacao { margin: 0; }
 [data-compacto] .jogo:not(.largo) .pe { grid-area: 2 / 2; justify-content: flex-end; padding: 0; margin: 0; }
@@ -268,6 +271,33 @@ legend { padding: 0 0 8px; font-size: 15px; font-weight: 600; }
 [role=switch]:checked::after { background: light-dark(#fff, #101114); transform: translateX(16px); }
 [role=switch]:disabled { opacity: .45; }
 
+/* Página das configurações: índice à esquerda, opções à direita */
+.pagina { display: grid; grid-template-columns: 200px minmax(0, 640px); align-content: start; justify-content: center; gap: 0 48px; padding: 40px 32px 72px; }
+.pagina aside { position: sticky; top: 40px; align-self: start; }
+.pagina main { padding: 0; }
+.pagina h1 { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; }
+.pagina .resumo { margin-bottom: 28px; }
+.pagina fieldset { margin-bottom: 32px; scroll-margin-top: 32px; }
+.pagina fieldset:last-child { margin-bottom: 0; }
+.pagina legend { font-size: 16px; outline: none; }
+.pagina .grupo { padding-inline: 18px; }
+.pagina .chave, .pagina .campo { min-height: 56px; }
+.pagina #recado { bottom: 28px; }
+.marca { display: flex; align-items: center; gap: 10px; height: 36px; margin-bottom: 18px; font-size: 16px; font-weight: 700; }
+#indice { display: grid; gap: 2px; margin-left: -12px; }
+#indice a { padding: 8px 12px; border-radius: 8px; color: var(--apoio); font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color .15s, color .15s; }
+#indice a:hover { color: var(--texto); }
+#indice a[aria-current] { background: var(--toque); color: var(--texto); }
+@media (max-width: 760px) {
+  .pagina { grid-template-columns: minmax(0, 1fr); padding: 0 16px 40px; }
+  .pagina aside { top: 0; z-index: 3; margin: 0 -16px 20px; padding: 14px 16px 8px; background: var(--fundo); border-bottom: 1px solid var(--risco); }
+  .marca { height: auto; margin-bottom: 8px; }
+  #indice { display: flex; margin-inline: -8px; overflow-x: auto; scrollbar-width: none; }
+  #indice a { padding: 7px 10px; font-size: 13px; }
+  .pagina fieldset { scroll-margin-top: 108px; }
+  .pagina .grupo { padding-inline: 14px; }
+}
+
 /* Rodapé: o botão fica sempre à mão */
 .caixa { position: sticky; bottom: 0; z-index: 3; background: var(--fundo); border-top: 1px solid var(--risco); padding: 12px 16px; }
 .caixa .botao { min-height: 46px; border-radius: 10px; font-size: 15px; }
@@ -311,13 +341,11 @@ dialog .acoes { justify-content: flex-end; }
 .solto { display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; flex: 1; }
 
 @media (min-width: 720px) {
-  .abas { justify-content: start; gap: 4px; padding: 0 11px; }
+  .abas { grid-template-columns: repeat(4, auto); justify-content: start; gap: 4px; padding: 0 11px; }
   .abas button { flex-direction: row; gap: 7px; padding: 10px 10px 12px; font-size: 14px; }
   .abas .aviso::before { left: 21px; top: 9px; }
   .grade { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); }
   .jogo.largo { grid-column: span 2; }
-  #ajustes { columns: 2; column-gap: 24px; }
-  fieldset { break-inside: avoid; }
 }
 @media (max-width: 379px) { .abas button { font-size: 11px; padding-inline: 2px; } }
 @media (prefers-reduced-motion: reduce) { *, ::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition: none !important; } }

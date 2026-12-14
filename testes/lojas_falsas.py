@@ -11,7 +11,7 @@ def epic(slug, titulo, ini=-24, fim=70, cheio=9990):
             'price': {'totalPrice': {'originalPrice': cheio, 'discountPrice': 0, 'currencyInfo': {'decimals': 2}}},
             'promotions': {'promotionalOffers': promo if ini < 0 else [], 'upcomingPromotionalOffers': promo if ini > 0 else []}}
 
-E = {'logado': True, 'epic': [], 'donos': set(), 'pedidos': [], 'pacotes': [], 'steam_logado': True, 'steam': [], 'captcha_ok': False, 'termos_ok': False, 'epic_fora': False, 'ig': [], 'ig_donos': set(), 'ig_logado': True, 'ig_paginas': [], 'amazon': 'sim', 'amazon_jogos': [], 'amazon_donos': set(), 'amazon_paginas': [], 'epic_ligada': False, 'extras': [], 'gog': [], 'gog_logado': True}
+E = {'logado': True, 'epic': [], 'donos': set(), 'pedidos': [], 'pacotes': [], 'steam_logado': True, 'steam_volta': False, 'steam_visitas': 0, 'steam_prazo': '', 'steam': [], 'captcha_ok': False, 'termos_ok': False, 'epic_fora': False, 'ig': [], 'ig_donos': set(), 'ig_logado': True, 'ig_paginas': [], 'amazon': 'sim', 'amazon_jogos': [], 'amazon_donos': set(), 'amazon_paginas': [], 'epic_ligada': False, 'extras': [], 'gog': [], 'gog_logado': True}
 
 PAGINA = """<!doctype html><meta charset=utf-8><title>{t}</title><egs-navigation isloggedin="{log}"></egs-navigation><h1>{t}</h1>
 <button>Discover</button><button>Show more</button><button id=cta style="width:200px;height:40px">{cta}</button><button>Wishlist</button><button>Add to Cart</button><button>Get</button><div id=webPurchaseContainer></div><p id=fim></p>
@@ -65,6 +65,8 @@ class P(BaseHTTPRequestHandler):
             if E['epic_fora']: return self.sai('erro', cod=503)
             return self.sai({'data': {'Catalog': {'searchStore': {'elements': E['epic']}}}})
         if h == 'www.gog.com' and c == '/': return self.sai('<script id="gogcom-store-state" type="application/json">{}</script>')
+        if 'steam' in h and c == '/':  # abrir a loja renova o login, se ele só venceu
+            E['steam_visitas'] += 1; E['steam_logado'] = E['steam_logado'] or E['steam_volta']; return self.sai('<!doctype html><title>Steam</title>')
         if c == '/userData.json': return self.sai({'isLoggedIn': E['gog_logado']})
         if h == 'freebies.indiegala.com':
             cab = '<div class="header-top-user">' + ('' if E['ig_logado'] else '<div class="header-top-notlogged">Login</div>') + '</div>'
@@ -123,8 +125,15 @@ class P(BaseHTTPRequestHandler):
         if m and 'steam' in h:
             n = int(m[1]); conta = '<a id=account_pulldown>eu</a>' if E['steam_logado'] else ''
             f = lambda p, preco, ac: f'<div><form name="add_to_cart_{p}" action="{ac}" method=POST><input type=hidden name=sessionid value=abc><input type=hidden name=subid value={p}></form><div class="discount_final_price">{preco}</div></div>'
-            return self.sai('<!doctype html>' + conta + f(n + 5, 'R$ 37,99', 'https://store.steampowered.com/cart/') + f(n + 1, 'R$ 0,00', 'https://store.steampowered.com/freelicense/addfreelicense/'))
+            return self.sai('<!doctype html>' + conta + E['steam_prazo'] + f(n + 5, 'R$ 37,99', 'https://store.steampowered.com/cart/') + f(n + 1, 'R$ 0,00', 'https://store.steampowered.com/freelicense/addfreelicense/'))
         self.sai('nada', cod=404 if c.endswith('jpg') else 200)
+
+def daqui(dias):
+    """Data no formato e no fuso da Steam."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    t = datetime.now(ZoneInfo('America/Los_Angeles')) + timedelta(days=dias, minutes=-30)
+    return f"{t.day} {t:%b} @ {t.hour % 12 or 12}:{t:%M}{'am' if t.hour < 12 else 'pm'}"
 
 ThreadingHTTPServer.request_queue_size = 128
 def ligar(cert, chave):

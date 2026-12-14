@@ -77,7 +77,7 @@ async function buscar(manual = false) {
       listarEpic()
         .then((r) => { novas.push(...r.agoraGratis); emBreve = r.emBreve; lidas.push('epic'); })
         .catch((e) => { erros.epic = mensagemDeRede(e, 'epic'); }),
-      listarSteam()
+      listarSteam(antes)
         .then((r) => { novas.push(...r); lidas.push('steam'); })
         .catch((e) => { erros.steam = mensagemDeRede(e, 'steam'); }),
       listarGog()
@@ -98,7 +98,7 @@ async function buscar(manual = false) {
     novas.push(...extras.filter((o) => !jaListadas.has(o.url) && !(gogDireto && o.loja === 'gog')));
     // O que já está na biblioteca da Steam não precisa de resgate.
     if (lidas.includes('steam') && novas.some((o) => o.loja === 'steam')) {
-      const conta = await contaSteam().catch(() => null);
+      const conta = await contaDaSteam().catch(() => null);
       if (conta?.apps.size) {
         for (const o of novas) {
           if (o.app && conta.apps.has(o.app)) o.jaTem = true;
@@ -138,7 +138,35 @@ function mensagemDeRede(e, loja) {
 
 /* ---------- Contas ---------- */
 
-async function verificarContas(lojas) {
+// O login da Steam no navegador vale 24 horas e só se renova quando uma página dela abre. Sem isso, quem
+// passa um dia sem visitar a loja parece deslogado. A página abre escondida e fecha sozinha.
+let renovando = null;
+const renovarSteam = () => (renovando ??= (async () => {
+  await chrome.storage.local.set({ renovouSteam: Date.now() });
+  const aba = await chrome.tabs.create({ url: 'https://store.steampowered.com/', active: false });
+  try {
+    for (const fim = Date.now() + 20e3; Date.now() < fim;) {
+      await pausa(PASSO);
+      const t = await chrome.tabs.get(aba.id).catch(() => null);
+      if (!t || (t.status === 'complete' && t.url?.startsWith('https://store.steampowered.com/'))) break;
+    }
+  } finally {
+    await chrome.tabs.remove(aba.id).catch(() => {});
+  }
+})().finally(() => { renovando = null; }));
+
+// Tenta renovar se a conta estava conectada ou vai ser usada agora, no máximo uma vez por dia. A pedido da pessoa, sempre.
+async function contaDaSteam({ vaiUsar = false, insistir = false } = {}) {
+  const conta = await contaSteam();
+  if (conta.pacotes.size) return conta;
+  const { config, contas } = await ler();
+  const { renovouSteam = 0 } = await chrome.storage.local.get('renovouSteam');
+  if (!config.lojas.steam || (!insistir && (!(contas.steam || vaiUsar) || Date.now() - renovouSteam < 20 * 36e5))) return conta;
+  await renovarSteam();
+  return contaSteam();
+}
+
+async function verificarContas(lojas, insistir = false) {
   const visto = {};
   const falhou = {};
   const { contas } = await ler();
@@ -146,7 +174,7 @@ async function verificarContas(lojas) {
   const ver = lojas ? lojas.filter((l) => l !== 'amazon' || contas.amazon !== true) : Object.keys(TEM_LOGIN).filter((l) => l !== 'amazon');
   await Promise.all(ver.filter((l) => TEM_LOGIN[l]).map(async (l) => {
     try {
-      visto[l] = await TEM_LOGIN[l]();
+      visto[l] = l === 'steam' ? (await contaDaSteam({ vaiUsar: Boolean(lojas), insistir })).pacotes.size > 0 : await TEM_LOGIN[l]();
     } catch (e) {
       falhou[l] = mensagemDeRede(e, l); // fica valendo o que já se sabia
     }
@@ -183,7 +211,7 @@ async function verificar(loja) {
   } else if (loja === 'amazon') {
     await consultarAmazon().then((r) => anotarConta('amazon', r.conta), (e) => mudar((s) => ({ contasErro: { ...s.contasErro, amazon: mensagemDeRede(e, 'amazon') } })));
   } else if (TEM_LOGIN[loja]) {
-    await verificarContas([loja]);
+    await verificarContas([loja], true);
   }
 }
 
@@ -256,7 +284,7 @@ async function resgatarLista(pedidos, manual = false) {
   const largar = async (quais) => { await tirarDaFila(quais); await contarFeitos(quais.length); };
   try {
     await mudar(() => ({ resumo: null, rodada: { ativa: true, manual, total: ids.length, feitos: 0, fila: ids } }));
-    await verificarContas([...porLoja.keys()]);
+    await verificarContas([...porLoja.keys()], manual);
     const { contas } = await ler();
     await Promise.all([...porLoja].map(async ([loja, daLoja]) => {
       if (TEM_LOGIN[loja] && contas[loja] === false) {
@@ -665,6 +693,14 @@ async function montarPainel() {
   }
 }
 
+// As configurações abrem numa aba do navegador, com espaço para ler tudo.
+const CONFIGURACOES = chrome.runtime.getURL('config.html');
+async function abrirConfiguracoes() {
+  const [aberta] = await chrome.runtime.getContexts({ contextTypes: ['TAB'], documentUrls: [CONFIGURACOES] });
+  const aba = aberta ? await chrome.tabs.update(aberta.tabId, { active: true }) : await chrome.tabs.create({ url: CONFIGURACOES, active: true });
+  await chrome.windows.update(aba.windowId, { focused: true }).catch(() => {});
+}
+
 chrome.windows.onBoundsChanged.addListener(async (j) => {
   const { janelaPainel } = await chrome.storage.session.get('janelaPainel');
   if (j.id === janelaPainel && j.state === 'normal') await chrome.storage.local.set({ janela: { left: j.left, top: j.top, width: j.width, height: j.height } });
@@ -749,6 +785,11 @@ const ACOES = {
   lembrar,
   verificar: ({ loja }) => (loja === 'amazon' ? emFila(() => verificar(loja)) : loja ? verificar(loja) : verificarContas()),
   abrir: ({ id }) => abrir(id),
+  async 'abrir-base'({ id }) {
+    const app = Number((await ler()).ofertas[id]?.jogoBase?.app);
+    if (app) await mostrarPagina(`https://store.steampowered.com/app/${app}/`);
+  },
+  configuracoes: () => abrirConfiguracoes(),
   visitar: ({ loja }) => VITRINE[loja] && mostrarPagina(VITRINE[loja]),
   painel: () => abrirPainel(),
   marcar: ({ ids, valor }) => mudar((s) => {

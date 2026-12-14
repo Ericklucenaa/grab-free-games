@@ -183,6 +183,23 @@ export function lerSteamDetalhe(item, resposta) {
   };
 }
 
+// A página diz "Free to keep when you get it before 25 Dec @ 10:00am.", sem o ano e na hora do Pacífico (sede da Steam).
+const MESES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const horaLa = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' });
+export function lerSteamPrazo(html, agora = Date.now()) {
+  const m = String(html).match(/Free to keep when you get it before\s+(?:(\d{1,2}) ([a-z]{3})|([a-z]{3})[a-z]* (\d{1,2})),?(?: (\d{4}))?\s*@\s*(\d{1,2}):(\d{2})\s*(am|pm)/i);
+  const mes = MESES.indexOf((m?.[2] ?? m?.[3] ?? '').toLowerCase());
+  if (mes < 0) return null;
+  const hora = (Number(m[6]) % 12) + (m[8].toLowerCase() === 'pm' ? 12 : 0);
+  const em = (ano) => {
+    const base = Date.UTC(ano, mes, Number(m[1] ?? m[4]), hora, Number(m[7]));
+    return [7, 8].map((fuso) => base + fuso * 36e5).find((t) => Number(horaLa.format(t)) === hora) ?? base + 8 * 36e5;
+  };
+  const ano = Number(m[5]) || new Date(agora).getUTCFullYear();
+  const fim = !m[5] && em(ano) < agora - 60 * 864e5 ? em(ano + 1) : em(ano); // em dezembro, "3 Jan" é do ano que vem
+  return fim > agora ? fim : null;
+}
+
 /* ---------- GOG ---------- */
 
 export function lerGog(html, agora = Date.now()) {
@@ -314,6 +331,10 @@ export const vencida = (o, agora = Date.now()) => Boolean(o.fim && o.fim <= agor
 
 // A loja não vende o jogo aqui: some da lista e não é tentado de novo.
 export const foraDaRegiao = (o) => o.estado === 'atencao' && (o.motivo === 'regiao' || o.motivo === 'indisponivel');
+
+// DLC grátis de um jogo que a pessoa ainda não tem: não dá para resgatar, mas vale mostrar.
+export const faltaOJogo = (o, config, agora = Date.now()) =>
+  Boolean(o.ativa && o.tipo === 'dlc' && o.motivo === 'precisa-base' && config.dlc && config.lojas[o.loja] && !o.descartada && !jaESua(o) && !vencida(o, agora));
 
 export const valeTentar = (o) => !(o.estado === 'atencao' && SEM_NOVA_TENTATIVA.has(o.motivo));
 

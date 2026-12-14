@@ -1,5 +1,5 @@
 import { NOME_LOJA, PLATAFORMAS } from '../regras.js';
-import { $, dataInteira, el, pedir } from './base.js';
+import { $, dataInteira, el, pedir, recado } from './base.js';
 
 const SIMPLES = ['avisos', 'avisarNovas', 'avisarExpirando', 'avisarResgates', 'compacto', 'dlc', 'aceitarTermos'];
 
@@ -11,6 +11,23 @@ function pedirAutorizacao() {
     d.onclose = () => responder(d.returnValue === 'sim');
     d.showModal();
   });
+}
+
+// O necessário para entender um problema. Ficam de fora os códigos da Amazon e os jogos que já são da pessoa.
+function diagnostico(s) {
+  const hora = (t) => (t ? new Date(t).toISOString() : null);
+  const { janela: _, ...config } = s.config ?? {};
+  return JSON.stringify({
+    versao: chrome.runtime.getManifest().version,
+    navegador: navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0],
+    agora: hora(Date.now()),
+    config,
+    contas: s.contas, contasErro: s.contasErro, erros: s.erros, pulados: s.pulados,
+    ultimaBusca: hora(s.ultimaBusca), proximaBusca: hora(s.proximaBusca), renovouSteam: hora(s.renovouSteam),
+    ofertas: Object.values(s.ofertas ?? {}).filter((o) => o.ativa && !['resgatada', 'ja-tinha'].includes(o.estado)).map((o) => ({ id: o.id, titulo: o.titulo, estado: o.estado, motivo: o.motivo, etapa: o.etapa, marcada: o.marcada, fim: hora(o.fim) })),
+    atividades: (s.atividades ?? []).slice(0, 30).map((a) => ({ ...a, quando: hora(a.quando) })),
+    paginas: s.diagnostico,
+  }, null, 1);
 }
 
 export function prepararConfig() {
@@ -34,7 +51,11 @@ export function prepararConfig() {
     const valor = t.type === 'checkbox' ? t.checked : t.name === 'tema' ? t.value : Number(t.value);
     pedir('config', { mudanca: t.name === 'outras' ? { lojas: { outras: valor } } : t.name.startsWith('auto-') ? { autoLojas: { [t.name.slice(5)]: valor } } : { [t.name]: valor } });
   };
-  $('#rever').onclick = () => pedir('config', { mudanca: { iniciado: false } });
+  $('#rever').onclick = async () => { if (await pedir('config', { mudanca: { iniciado: false } })) await pedir('painel'); };
+  $('#diagnostico').onclick = async () => {
+    const texto = diagnostico(await chrome.storage.local.get(null));
+    await navigator.clipboard.writeText(texto).then(() => recado('Diagnóstico copiado'), () => recado('O Chrome não deixou copiar. Clique na página e tente de novo.', { erro: true }));
+  };
   $('#versao').textContent = `Versão ${chrome.runtime.getManifest().version}`;
 }
 
