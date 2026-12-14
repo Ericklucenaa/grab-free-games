@@ -1,4 +1,5 @@
-import { lerAmazon } from '../regras.js';
+import { Falha } from '../idioma.js';
+import { NOME_LOJA, lerAmazon } from '../regras.js';
 
 // A mesma consulta da página "Claim Games" do Amazon Luna. Sem nome ou sem variável, a Amazon omite os dados da conta.
 const CONSULTA = `query OffersContext_Offers_And_Items($pageSize: Int) {
@@ -32,7 +33,7 @@ export async function lerNaAba(aba) {
     new Promise((ok) => setTimeout(ok, 10000, [])),
   ]);
   if (!r?.result) return null;
-  if (r.result.erro) throw new Error(`A Amazon respondeu com erro ${r.result.erro}.`);
+  if (r.result.erro) throw new Falha('erro.resposta', NOME_LOJA.amazon, r.result.erro);
   return lerAmazon(r.result);
 }
 
@@ -45,7 +46,7 @@ export async function consultarAmazon() {
       const lista = await lerNaAba(aba.id);
       if (lista) return lista;
     }
-    throw new Error('A Amazon não respondeu. Busque de novo daqui a pouco.');
+    throw new Falha('erro.amazon-lenta');
   } finally {
     await chrome.tabs.remove(aba.id).catch(() => {});
   }
@@ -54,14 +55,14 @@ export async function consultarAmazon() {
 // Roda na página do jogo. O botão tem a mesma marca em todos os idiomas.
 export function passoAmazon(temCodigo) {
   if (document.readyState === 'loading') return 'andando';
-  const eu = (globalThis.__deGraca ??= { clicouEm: 0, vistoEm: 0, fimEm: 0, codigo: null });
+  const eu = (globalThis.__grabZero ??= { clicouEm: 0, vistoEm: 0, fimEm: 0, codigo: null });
   const alvo = (n) => document.querySelector(`[data-a-target="${n}"]`);
 
   const lerCodigo = () => {
     const textos = [...document.querySelectorAll('input:not([type="hidden"])')].map((i) => i.value);
     textos.push(alvo('ClaimStateClaimCodeContent')?.textContent ?? '');
-    for (const t of textos) {
-      const c = t.match(/\b[A-Z0-9]{5}(?:-[A-Z0-9]{5}){2,4}|\b(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{12,24}/)?.[0];
+    for (const x of textos) {
+      const c = x.match(/\b[A-Z0-9]{5}(?:-[A-Z0-9]{5}){2,4}|\b(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{12,24}/)?.[0];
       if (c) return c;
     }
     return null;
@@ -98,4 +99,4 @@ export function passoAmazon(temCodigo) {
   return 'pediu';
 }
 
-export const codigoAmazon = () => globalThis.__deGraca?.codigo ?? null;
+export const codigoAmazon = () => globalThis.__grabZero?.codigo ?? null;

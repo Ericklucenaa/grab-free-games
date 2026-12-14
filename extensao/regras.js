@@ -1,4 +1,5 @@
 // Regras puras: leitura dos dados das lojas e decisões. Sem chrome.* e sem rede, para poder testar.
+import { Falha, local, t } from './idioma.js';
 
 export const CONFIG_PADRAO = {
   iniciado: false, // vira true no fim da apresentação
@@ -15,13 +16,14 @@ export const CONFIG_PADRAO = {
   avisarExpirando: true,
   avisarResgates: true,
   tema: 'auto',
+  idioma: 'auto', // o do Chrome
   compacto: false,
 };
 
 export const NOME_LOJA = { epic: 'Epic Games', steam: 'Steam', gog: 'GOG', indiegala: 'IndieGala', amazon: 'Amazon Prime' };
 // A página de jogos grátis de cada loja.
 export const VITRINE = {
-  epic: 'https://store.epicgames.com/pt-BR/free-games',
+  epic: 'https://store.epicgames.com/en-US/free-games',
   steam: 'https://store.steampowered.com/search/?specials=1&maxprice=free',
   gog: 'https://www.gog.com/',
   indiegala: 'https://freebies.indiegala.com/',
@@ -30,24 +32,11 @@ export const VITRINE = {
 export const PLATAFORMAS = ['epic', 'steam', 'gog', 'indiegala', 'amazon'];
 export const porPrioridade = (a, b) => PLATAFORMAS.indexOf(a.loja) - PLATAFORMAS.indexOf(b.loja) || (a.fim ?? Infinity) - (b.fim ?? Infinity);
 
-export const MOTIVOS = {
-  'sem-login': 'Entre na sua conta da loja e tente de novo.',
-  verificacao: 'A loja pediu uma verificação. Resolva na página para continuar.',
-  termos: 'Leia e aceite o contrato do jogo na página para continuar.',
-  idade: 'Confirme sua idade na página da loja para continuar.',
-  total: 'Não consegui ler o total do pedido. Confira se está R$ 0,00 e finalize na página.',
-  pin: 'Digite o PIN do controle dos pais na página para continuar.',
-  vincular: 'Falta ligar a conta da loja à Amazon. Abra a página e clique em "Vincular conta": é uma vez só.',
-  regiao: 'A loja não oferece este jogo na sua região.',
-  'precisa-base': 'Você precisa ter o jogo principal na conta.',
-  preco: 'O preço não está mais zerado. Nada foi comprado.',
-  indisponivel: 'A Epic não abre a página deste jogo. Ele pode não estar disponível no Brasil.',
-  acabou: 'Esta oferta já acabou.',
-  tempo: 'A loja demorou a responder. Tente de novo ou resgate pela página.',
-  'aba-fechada': 'A página foi fechada antes do fim. Tente de novo.',
-  'nao-confirmado': 'A loja não confirmou o resgate. Confira na sua biblioteca.',
-  'sem-pacote': 'Esta oferta só pode ser resgatada pela página da loja.',
-};
+// Por que um jogo não foi resgatado. O texto de cada motivo está nos idiomas.
+export const MOTIVOS = new Set([
+  'sem-login', 'verificacao', 'termos', 'idade', 'total', 'pin', 'vincular', 'regiao', 'precisa-base', 'preco', 'indisponivel',
+  'acabou', 'tempo', 'aba-fechada', 'nao-confirmado', 'sem-pacote',
+]);
 
 // Nestes casos a página fica aberta e a extensão espera a pessoa resolver.
 export const ESPERA_PESSOA = new Set(['verificacao', 'termos', 'idade', 'pin', 'total']);
@@ -84,7 +73,7 @@ function imagemEpic(e) {
 
 export function lerEpic(json, agora = Date.now()) {
   const lista = json?.data?.Catalog?.searchStore?.elements;
-  if (!Array.isArray(lista)) throw new Error('A Epic mudou o formato da lista de jogos grátis.');
+  if (!Array.isArray(lista)) throw new Falha('erro.mudou', NOME_LOJA.epic);
   const agoraGratis = [];
   const emBreve = [];
   for (const e of lista) {
@@ -98,6 +87,7 @@ export function lerEpic(json, agora = Date.now()) {
       url: enderecoEpic(e),
       imagem: imagemEpic(e),
       precoCheio: preco?.originalPrice ? preco.originalPrice / 10 ** casas : null,
+      ...(preco?.currencyCode && { moeda: preco.currencyCode }),
       nota: null,
     };
     const ativa = promocaoGratis(e.promotions?.promotionalOffers).find(
@@ -111,10 +101,9 @@ export function lerEpic(json, agora = Date.now()) {
       .filter((p) => Date.parse(p.startDate) > agora)
       .sort((a, b) => Date.parse(a.startDate) - Date.parse(b.startDate))[0];
     if (proxima) {
-      const misterio = /mystery game/i.test(e.title);
       emBreve.push({
         ...base,
-        titulo: misterio ? 'Jogo surpresa' : e.title,
+        surpresa: /mystery game/i.test(e.title), // o nome de verdade só sai na hora
         inicio: Date.parse(proxima.startDate),
         fim: Date.parse(proxima.endDate),
       });
@@ -178,6 +167,7 @@ export function lerSteamDetalhe(item, resposta) {
     tipo: d.type === 'game' ? 'jogo' : 'dlc',
     imagem: d.header_image?.startsWith('https://') ? d.header_image : oferta.imagem,
     precoCheio: d.price_overview?.initial ? d.price_overview.initial / 100 : null,
+    ...(d.price_overview?.currency && { moeda: d.price_overview.currency }),
     pacote: gratis?.packageid ?? null,
     jogoBase: d.fullgame ? { app: Number(d.fullgame.appid), nome: semEntidades(d.fullgame.name) } : null,
   };
@@ -204,7 +194,7 @@ export function lerSteamPrazo(html, agora = Date.now()) {
 
 export function lerGog(html, agora = Date.now()) {
   const texto = String(html).match(/<script id="gogcom-store-state" type="application\/json">([\s\S]*?)<\/script>/)?.[1];
-  if (!texto) throw new Error('A GOG mudou a página inicial.');
+  if (!texto) throw new Falha('erro.mudou', NOME_LOJA.gog);
   const estado = Object.entries(JSON.parse(texto)).map(([k, v]) => [k.split('?')[0], v?.body]);
   const secoes = estado.find(([k, b]) => /\/v1\/pages\/[^/]+$/.test(k) && Array.isArray(b?.sections))?.[1].sections ?? [];
   const secao = secoes.find((x) => x?.sectionType === 'GIVEAWAY_SECTION')?.sectionId;
@@ -245,7 +235,7 @@ export function lerIndieGala(html) {
 // O final do endereço diz para onde o jogo vai.
 export const ENTREGA = {
   epic: { nome: 'Epic Games' },
-  aga: { nome: 'app Amazon Games' },
+  aga: { nome: 'Amazon Games' },
   gog: { nome: 'GOG', codigo: (c) => `https://www.gog.com/redeem/${c}` },
   microsoft: { nome: 'Microsoft Store', codigo: () => 'https://account.microsoft.com/billing/redeem' },
   legacy: { nome: 'Legacy Games', codigo: (c, o) => o.url },
@@ -254,7 +244,7 @@ export const ENTREGA = {
 export function lerAmazon(json, agora = Date.now()) {
   const itens = json?.data?.games?.items;
   const eu = json?.data?.currentUser;
-  if (!Array.isArray(itens) || typeof eu?.isSignedIn !== 'boolean') throw new Error('A Amazon mudou o formato da lista de jogos grátis.');
+  if (!Array.isArray(itens) || typeof eu?.isSignedIn !== 'boolean') throw new Falha('erro.mudou', NOME_LOJA.amazon);
   const ofertas = [];
   let podeAlgum = false;
   for (const item of itens) {
@@ -307,7 +297,7 @@ export function lerExtras(lista, agora = Date.now()) {
       id: `${loja}:gp:${g.id}`,
       gp: g.id,
       loja,
-      lugar: g.title.match(/\(([^()]+)\)(?: key)? giveaway$/i)?.[1] ?? 'outra loja',
+      lugar: g.title.match(/\(([^()]+)\)(?: key)? giveaway$/i)?.[1] ?? null,
       titulo: semEntidades(g.title).replace(/\s*\([^()]*\)\s*(key )?giveaway$/i, '').replace(/ giveaway$/i, ''),
       tipo: 'jogo',
       url: g.open_giveaway_url,
@@ -404,16 +394,16 @@ export function atualizarConfig(config, agora = Date.now()) {
 const DIA = 864e5;
 export const expirando = (o, agora = Date.now()) => Boolean(o.fim && o.fim > agora && o.fim - agora < DIA);
 
-export const SITUACAO = {
-  disponivel: { nome: 'Disponível', cor: 'verde' },
-  expirando: { nome: 'Expirando', cor: 'laranja' },
-  fila: { nome: 'Na fila', cor: 'azul' },
-  resgatando: { nome: 'Resgatando', cor: 'azul' },
-  resgatado: { nome: 'Resgatado', cor: 'verde' },
-  possui: { nome: 'Já possui', cor: 'cinza' },
-  acao: { nome: 'Ação necessária', cor: 'laranja' },
-  login: { nome: 'Login necessário', cor: 'vermelho' },
-  falha: { nome: 'Falha', cor: 'vermelho' },
+export const COR_DA_SITUACAO = {
+  disponivel: 'verde',
+  expirando: 'laranja',
+  fila: 'azul',
+  resgatando: 'azul',
+  resgatado: 'verde',
+  possui: 'cinza',
+  acao: 'laranja',
+  login: 'vermelho',
+  falha: 'vermelho',
 };
 const PEDE_PESSOA = new Set([...ESPERA_PESSOA, 'vincular', 'sem-pacote', 'precisa-base']);
 
@@ -430,19 +420,19 @@ export function situacao(o, { contas = {}, fila = [] } = {}, agora = Date.now())
 // "14 h 20 min", "3 dias"
 export function quantoFalta(ms) {
   const min = Math.max(1, Math.ceil(ms / 60e3));
-  if (min < 60) return `${min} min`;
+  if (min < 60) return t('falta.minutos', min);
   const h = Math.floor(min / 60);
-  if (h < 48) return min % 60 ? `${h} h ${min % 60} min` : `${h} h`;
-  return `${Math.floor(h / 24)} dias`;
+  return h < 48 ? t('falta.horas', h, min % 60) : t('falta.dias', Math.floor(h / 24));
 }
 
 const simples = (t) => String(t).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-// Serve só para pôr preços em dólar e em real na mesma ordem. Nunca aparece na tela.
-const peso = (o) => (o.precoCheio ?? -1) * (o.moeda === 'USD' ? 5 : 1);
+// Quanto vale um dólar, por alto. Serve só para pôr preços de moedas diferentes em ordem e nunca aparece na tela.
+const POR_DOLAR = { ARS: 1400, AUD: 1.5, BRL: 5.5, CAD: 1.4, CHF: 0.8, CLP: 950, CNY: 7, COP: 4000, CRC: 500, CZK: 21, DKK: 6.4, EUR: 0.86, GBP: 0.75, HKD: 7.8, HUF: 340, IDR: 16500, ILS: 3.4, INR: 88, JPY: 150, KRW: 1400, KZT: 520, MXN: 18.5, MYR: 4.2, NOK: 10, NZD: 1.7, PEN: 3.5, PHP: 58, PLN: 3.7, RON: 4.4, RUB: 80, SAR: 3.75, SEK: 9.5, SGD: 1.3, THB: 32, TRY: 42, TWD: 31, UAH: 42, UYU: 40, VND: 26000, ZAR: 17 };
+const peso = (o) => (o.precoCheio ? o.precoCheio / (POR_DOLAR[o.moeda ?? 'BRL'] ?? 1) : -1);
 const ORDENS = {
   fim: (a, b) => (a.fim ?? Infinity) - (b.fim ?? Infinity) || 0,
   preco: (a, b) => peso(b) - peso(a),
-  nome: (a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR'),
+  nome: (a, b) => a.titulo.localeCompare(b.titulo, local),
   recentes: (a, b) => (b.quando ?? 0) - (a.quando ?? 0),
 };
 export function organizar(ofertas, { busca = '', loja = 'todas', ordem = 'fim' } = {}) {
@@ -453,21 +443,22 @@ export function organizar(ofertas, { busca = '', loja = 'todas', ordem = 'fim' }
 }
 
 // Soma do preço normal do que foi resgatado, separada por moeda. Jogo sem preço informado fica de fora.
+// Até a 1.1 a moeda só era anotada quando não era o real.
 export function economia(ofertas) {
   const e = {};
   for (const o of ofertas) if (o.estado === 'resgatada' && o.precoCheio) e[o.moeda ?? 'BRL'] = (e[o.moeda ?? 'BRL'] ?? 0) + o.precoCheio;
   return e;
 }
 
-export const ORIGEM = { loja: 'Confirmado pela loja', voce: 'Marcado por você', antigo: 'Registro antigo' };
 export const origem = (o) => o.confirmacao ?? (o.estado === 'ja-tinha' ? 'loja' : 'antigo');
 
 export function paraCsv(ofertas) {
+  const { separador, decimal, colunas, auto, manual } = t('csv');
   // Aspas protegem o separador; o apóstrofo impede que a planilha leia um título como fórmula.
   const campo = (v) => `"${String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'").replaceAll('"', '""')}"`;
   const linhas = ofertas.map((o) => [
-    o.titulo, NOME_LOJA[o.loja] ?? o.lugar, SITUACAO[situacao(o)].nome, o.quando > 1 ? new Date(o.quando).toLocaleString('pt-BR') : '',
-    ORIGEM[origem(o)], o.por === 'auto' ? 'Automático' : o.por === 'manual' ? 'Manual' : '', o.precoCheio ? o.precoCheio.toFixed(2).replace('.', ',') : '', o.precoCheio ? o.moeda ?? 'BRL' : '', o.url,
+    o.titulo, NOME_LOJA[o.loja] ?? o.lugar ?? t('outra-loja'), t(`situacao.${situacao(o)}`), o.quando > 1 ? new Date(o.quando).toLocaleString(local) : '',
+    t(`origem.${origem(o)}`), { auto, manual }[o.por] ?? '', o.precoCheio ? o.precoCheio.toFixed(2).replace('.', decimal) : '', o.precoCheio ? o.moeda ?? 'BRL' : '', o.url,
   ]);
-  return '\ufeff' + [['Jogo', 'Plataforma', 'Situação', 'Data', 'Confirmação', 'Resgate', 'Preço normal', 'Moeda', 'Página'], ...linhas].map((l) => l.map(campo).join(';')).join('\r\n');
+  return '\ufeff' + [colunas, ...linhas].map((l) => l.map(campo).join(separador)).join('\r\n');
 }

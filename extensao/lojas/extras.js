@@ -1,9 +1,10 @@
 // O GamerPower reúne promoções que as listas oficiais não mostram.
+import { Falha } from '../idioma.js';
 import { enderecoEpicValido, lerExtras } from '../regras.js';
 
 export async function listarExtras(conhecidas) {
   const r = await fetch('https://www.gamerpower.com/api/giveaways?type=game', { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`O GamerPower respondeu com erro ${r.status}.`);
+  if (!r.ok) throw new Falha('erro.resposta', 'GamerPower', r.status);
   const extras = lerExtras(await r.json());
   const prontas = [];
   for (const o of extras) {

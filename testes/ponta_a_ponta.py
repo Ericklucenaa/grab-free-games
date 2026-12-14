@@ -5,7 +5,7 @@ import lojas_falsas as L
 from navegador import chromium
 
 raiz = pathlib.Path(__file__).resolve().parent.parent
-tmp = pathlib.Path(tempfile.mkdtemp(prefix='de-graca-'))
+tmp = pathlib.Path(tempfile.mkdtemp(prefix='grabzero-'))
 subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=teste', '-keyout', str(tmp / 'k.pem'), '-out', str(tmp / 'c.pem')], check=True, capture_output=True)
 porta = L.ligar(tmp / 'c.pem', tmp / 'k.pem')
 E = L.E
@@ -32,7 +32,7 @@ def confere(nome, ok, extra=''):
 E['steam_prazo'] = f"<p>Free to keep when you get it before {L.daqui(6)}.</p>"
 with sync_playwright() as p:
     ctx = p.chromium.launch_persistent_context(str(tmp / 'perfil'), executable_path=chromium(), headless=False, viewport={'width': 424, 'height': 780}, locale='pt-BR', accept_downloads=True,
-        args=['--headless=new', f'--disable-extensions-except={raiz / "extensao"}', f'--load-extension={raiz / "extensao"}', '--ignore-certificate-errors', f'--host-resolver-rules=MAP * 127.0.0.1:{porta}'])
+        args=['--headless=new', '--lang=pt-BR', f'--disable-extensions-except={raiz / "extensao"}', f'--load-extension={raiz / "extensao"}', '--ignore-certificate-errors', f'--host-resolver-rules=MAP * 127.0.0.1:{porta}'])
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event('serviceworker')
     eid = sw.url.split('/')[2]
     pg = ctx.new_page(); erros = []; pg.wait_for_timeout(1500)
@@ -146,9 +146,9 @@ with sync_playwright() as p:
     confere('Amazon: conta Epic não ligada avisa e pula as outras', ate(lambda: of('amazon:1').get('motivo') == 'vincular' and of('amazon:2').get('motivo') == 'vincular') and len([x for x in E['amazon_paginas'] if x.endswith('-epic')]) == 1, (of('amazon:1'), of('amazon:2'), E['amazon_paginas']))
     ate(lambda: not est()['rodada'])
     confere('painel mostra o código para ativar', pg.get_by_text('GOG: YRXG7D62AF07ADCE5B').count() == 1)
-    with ctx.expect_page() as ga: pg.get_by_role('button', name='Ativar Com Codigo', exact=True).click()
+    with ctx.expect_page() as ga: pg.get_by_role('button', name='Ativar: Com Codigo', exact=True).click()
     confere('"Ativar" abre a GOG com o código', ga.value.url == 'https://www.gog.com/redeem/YRXG7D62AF07ADCE5B', ga.value.url); ga.value.close()
-    pg.get_by_role('button', name='Já ativei Com Codigo').click()
+    pg.get_by_role('button', name='Já ativei: Com Codigo').click()
     confere('"Já ativei" tira da lista', ate(lambda: not pg.get_by_text('Falta ativar').is_visible(), 5))
     E['epic_ligada'] = True; pg.locator('#resgatar').click()
     confere('Amazon: depois de ligar a conta, resgata os da Epic', ate(lambda: of('amazon:1').get('estado') == 'resgatada' and of('amazon:2').get('estado') == 'resgatada'), (of('amazon:1'), of('amazon:2')))
@@ -172,7 +172,7 @@ with sync_playwright() as p:
     novo('travado', 'Botão Desconhecido')
     confere('botão desconhecido: desiste e guarda o retrato', ate(lambda: of('epic:ns:travado').get('motivo') == 'tempo', 70) and 'Mistério' in str(est()['diagnostico'][0]), est().get('diagnostico'))
     ate(lambda: not est()['atual']); pg.evaluate("chrome.runtime.sendMessage({acao:'resgatar',id:'epic:ns:travado'})")
-    ate(lambda: of('epic:ns:travado').get('estado') == 'resgatando'); pg.get_by_role('button', name='Já resgatei Botão Desconhecido').click()
+    ate(lambda: of('epic:ns:travado').get('estado') == 'resgatando'); pg.get_by_role('button', name='Já resgatei: Botão Desconhecido').click()
     confere('"Já resgatei" encerra na hora', ate(lambda: not est()['atual'], 5) and of('epic:ns:travado')['estado'] == 'resgatada' and of('epic:ns:travado')['confirmacao'] == 'voce', of('epic:ns:travado'))
     novo('captcha', 'Com Captcha')
     confere('captcha: para e chama a pessoa', ate(lambda: of('epic:ns:captcha').get('motivo') == 'verificacao') and 'captcha' not in E['pedidos'])
@@ -228,7 +228,7 @@ with sync_playwright() as p:
     E['steam_logado'] = True; aba('Contas'); pg.get_by_role('button', name='Verificar login: Steam').click(); confere('verificar login da Steam', ate(lambda: est()['contas']['steam'] is True, 10)); aba('Ofertas')
     confere('DLC sem o jogo base: explica', ate(lambda: of('steam:app:200').get('motivo') == 'precisa-base'), of('steam:app:200'))
     # Lembrete e último dia: adianta o relógio do que está gravado
-    pg.evaluate("chrome.storage.local.get(['lembretes','emBreve']).then(s=>chrome.storage.local.set({emBreve:[],lembretes:{'epic:ns:surpresa':{titulo:'Jogo surpresa',loja:'epic',inicio:Date.now()}}})).then(()=>chrome.alarms.create('lembrete|epic:ns:surpresa',{when:Date.now()+500}))")
+    pg.evaluate("chrome.storage.local.get(['lembretes','emBreve']).then(s=>chrome.storage.local.set({emBreve:[],lembretes:{'epic:ns:surpresa':{titulo:'Mystery Game 2',surpresa:true,loja:'epic',inicio:Date.now()}}})).then(()=>chrome.alarms.create('lembrete|epic:ns:surpresa',{when:Date.now()+500}))")
     confere('lembrete toca quando a oferta começa', ate(lambda: 'lembrete|epic:ns:surpresa' in pg.evaluate('chrome.notifications.getAll()'), 60) and not est()['lembretes'], (pg.evaluate('chrome.notifications.getAll()'), est()['lembretes']))
     ate(lambda: not est()['buscando'] and not est()['rodada'])
     cf.get_by_role('switch', name='Resgate automático').click(); pg.wait_for_timeout(400); confere('automático desliga sem pergunta', not est()['config']['auto'])
@@ -249,6 +249,25 @@ with sync_playwright() as p:
     ctx.grant_permissions(['clipboard-read', 'clipboard-write']); cf.bring_to_front(); cf.get_by_role('button', name='Copiar diagnóstico').click(); cf.get_by_text('Diagnóstico copiado').wait_for(); d = json.loads(cf.evaluate('navigator.clipboard.readText()'))
     confere('diagnóstico: diz a versão e os problemas, sem os códigos', d['versao'] and d['ofertas'] and d['paginas'] and 'codigo' not in json.dumps(d).replace('codigos', ''), list(d))
     cf.get_by_role('button', name='Rever apresentação').click(); confere('rever apresentação leva ao painel', ate(lambda: pg.locator('#inicio').is_visible(), 5)); pg.evaluate("chrome.runtime.sendMessage({acao:'comecar',auto:false})")
+    # Outros países e outro idioma
+    confere('no Brasil, pergunta pelas ofertas do Brasil', {x[1:] for x in E['pedidos_pais']} == {('BR', 'pt-BR'), ('BR', 'brazilian')} and of('steam:app:100')['moeda'] == of('epic:ns:normal')['moeda'] == 'BRL', E['pedidos_pais'])
+    total = pg.evaluate("chrome.storage.local.get('ofertas').then(s=>Object.keys(s.ofertas).length)")
+    cf.locator('[name=idioma]').select_option('en')
+    confere('trocar o idioma muda as duas páginas e mantém tudo', ate(lambda: cf.locator('h1').inner_text() == 'Settings' and cf.title() == 'GrabZero settings' and pg.get_by_role('tab', name='Deals').is_visible() and pg.evaluate('document.documentElement.lang') == 'en', 8) and total == pg.evaluate("chrome.storage.local.get('ofertas').then(s=>Object.keys(s.ofertas).length)"), (cf.title(), pg.locator('#abas').inner_text()))
+    sobrou = re.compile(r'[ãõçáéíóúâêô]|\b(jogos?|loja|você|para|seus?)\b', re.I); titulos = [o['titulo'] for o in est()['ofertas'].values()]
+    def em_ingles(x):
+        texto = x.evaluate("document.body.innerText+' '+[...document.querySelectorAll('[title],[aria-label],[placeholder]')].map(e=>[e.title,e.ariaLabel,e.placeholder].join(' ')).join(' ')")
+        for k in sorted([*titulos, 'Jogo Base', 'Português'], key=len, reverse=True): texto = texto.replace(k, '')
+        return sobrou.findall(texto), texto
+    for n in ('Upcoming', 'Library', 'Accounts', 'Deals'):
+        aba(n); pg.wait_for_timeout(200); r = em_ingles(pg); confere(f'nada em português em {n}', not r[0], r)
+    r = em_ingles(cf); confere('nada em português em Settings', not r[0], r)
+    E['pais'] = 'DE'; E['pedidos_pais'].clear(); E['logado'] = True; E['epic_fora'] = False; E['epic'] = [L.epic(k, k) for k in L.FORA]
+    pg.evaluate("chrome.storage.local.remove('pais').then(()=>chrome.runtime.sendMessage({acao:'buscar'}))"); ate(lambda: of('epic:ns:fora-euro')); ate(lambda: not est()['buscando'])
+    confere('na Alemanha, ofertas e preços de lá, em inglês', {x[1:] for x in E['pedidos_pais']} == {('DE', 'en-US'), ('DE', 'english')} and of('epic:ns:fora-euro')['moeda'] == 'EUR' and '€99.90' in pg.locator('#grade').inner_text(), (E['pedidos_pais'], of('epic:ns:fora-euro'), pg.locator('#grade').inner_text()[:300]))
+    confere('configurações mostram o país', ate(lambda: cf.locator('#pais').inner_text() == 'Germany', 5), cf.locator('#pais').inner_text())
+    pg.evaluate("chrome.runtime.sendMessage({acao:'verificar',loja:'epic'})"); pg.evaluate("chrome.runtime.sendMessage({acao:'resgatar-selecionadas'})"); ate(lambda: est()['rodada'], 5); ate(lambda: not est()['rodada'], 180)
+    for k, (tela, pode) in L.FORA.items(): confere(f'{k}: {"confirma" if pode else "não confirma"}', (of(f'epic:ns:{k}').get('estado') == 'resgatada') == pode == (k in E['pedidos']), (tela, of(f'epic:ns:{k}')))
     confere('histórico mantido', sum(o['estado'] == 'resgatada' for o in est()['ofertas'].values()) >= 7)
     confere('agenda a próxima busca', pg.evaluate("chrome.alarms.get('busca').then(a=>a.scheduledTime>Date.now())"))
     confere('painel sem erros', not erros, erros)

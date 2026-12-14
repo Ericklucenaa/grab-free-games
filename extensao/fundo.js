@@ -1,10 +1,11 @@
+import { t, usarIdioma } from './idioma.js';
 import { codigoAmazon, consultarAmazon, lerNaAba, passoAmazon } from './lojas/amazon.js';
 import { PAGINA_LOGIN, TEM_LOGIN, entrouNaEpic, loginNaEpic } from './lojas/contas.js';
 import { listarEpic, passoEpic, retrato } from './lojas/epic.js';
 import { listarExtras } from './lojas/extras.js';
 import { RESGATE_GOG, listarGog, passoGog } from './lojas/gog.js';
 import { listarIndieGala, passoIndieGala } from './lojas/indiegala.js';
-import { contaSteam, listarSteam, passoSteam } from './lojas/steam.js';
+import { contaSteam, listarSteam, paisNaSteam, passoSteam } from './lojas/steam.js';
 import {
   CONFIG_PADRAO, ENTREGA, ESPERA_PESSOA, MOTIVOS, NOME_LOJA, VITRINE,
   atualizarConfig, escolhida, expirando, jaESua, juntar, passaNoFiltro, porPrioridade, proximaBusca, resgatarSozinho, sinalPrincipal, valeTentar, vencida,
@@ -22,6 +23,7 @@ const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 async function ler() {
   const s = await chrome.storage.local.get(INICIAL);
   s.config = { ...CONFIG_PADRAO, ...s.config, lojas: { ...CONFIG_PADRAO.lojas, ...s.config.lojas }, autoLojas: { ...CONFIG_PADRAO.autoLojas, ...s.config.autoLojas } };
+  usarIdioma(s.config.idioma, chrome.i18n.getUILanguage());
   return s;
 }
 
@@ -33,7 +35,7 @@ function mudar(fn) {
     if (novo) await chrome.storage.local.set(novo);
     await selo({ ...s, ...novo });
   });
-  fila = vez.catch((e) => console.error('[De Graça]', e));
+  fila = vez.catch((e) => console.error('[GrabZero]', e));
   return vez;
 }
 const marcar = (id, dados) =>
@@ -62,11 +64,23 @@ async function avisar(id, titulo, mensagem, fica = false, preferencia = null) {
 /* ---------- Trabalho em fila: uma busca ou um resgate por vez ---------- */
 
 let trabalho = Promise.resolve();
-const emFila = (fn) => (trabalho = trabalho.then(fn).catch((e) => console.error('[De Graça]', e)));
+const emFila = (fn) => (trabalho = trabalho.then(fn).catch((e) => console.error('[GrabZero]', e)));
+
+// As ofertas e os preços mudam de país para país. A Steam diz qual é, e a resposta vale por um dia.
+async function descobrirPais() {
+  const { pais } = await chrome.storage.local.get('pais');
+  if (pais && Date.now() - pais.em < 20 * 36e5) return pais.codigo;
+  const codigo = await paisNaSteam().catch(() => null);
+  if (codigo) await chrome.storage.local.set({ pais: { codigo, em: Date.now() } });
+  return codigo ?? pais?.codigo ?? new Intl.Locale(chrome.i18n.getUILanguage()).region ?? 'US';
+}
+
+const nomes = (ofertas) => t('aviso.e-mais', ofertas.slice(0, 6).map((o) => o.titulo).join(', '), Math.max(0, ofertas.length - 6));
 
 async function buscar(manual = false) {
   const { ofertas: antes, config } = await ler();
   await mudar(() => ({ buscando: true }));
+  const pais = await descobrirPais();
   const erros = {};
   const novas = [];
   const lidas = [];
@@ -74,10 +88,10 @@ async function buscar(manual = false) {
   let extras = [];
   try {
     await Promise.all([
-      listarEpic()
+      listarEpic(pais)
         .then((r) => { novas.push(...r.agoraGratis); emBreve = r.emBreve; lidas.push('epic'); })
         .catch((e) => { erros.epic = mensagemDeRede(e, 'epic'); }),
-      listarSteam(antes)
+      listarSteam(antes, pais)
         .then((r) => { novas.push(...r); lidas.push('steam'); })
         .catch((e) => { erros.steam = mensagemDeRede(e, 'steam'); }),
       listarGog()
@@ -127,13 +141,13 @@ async function buscar(manual = false) {
   if (novidade.length || Object.keys(erros).length) await registrar({ tipo: 'busca', manual, n: novidade.length, erros: Object.keys(erros) });
   const contar = novidade.filter((o) => !resgatarSozinho(o, s.config)); // o que vai ser resgatado já ganha aviso próprio
   if (contar.length) {
-    await avisar('novidades', contar.length === 1 ? 'Um jogo ficou de graça' : `${contar.length} jogos ficaram de graça`, contar.slice(0, 6).map((o) => o.titulo).join(', ') + (contar.length > 6 ? ` e mais ${contar.length - 6}` : ''), false, 'avisarNovas');
+    await avisar('novidades', t('aviso.novidades', contar.length), nomes(contar), false, 'avisarNovas');
   }
 }
 
 function mensagemDeRede(e, loja) {
-  if (e?.name === 'TimeoutError' || e instanceof TypeError) return `${NOME_LOJA[loja] ?? 'GamerPower'} não respondeu. Veja sua internet e busque de novo.`;
-  return e.message;
+  if (e?.name === 'TimeoutError' || e instanceof TypeError) return ['erro.rede', NOME_LOJA[loja] ?? 'GamerPower'];
+  return e.texto ?? e.message;
 }
 
 /* ---------- Contas ---------- */
@@ -147,8 +161,8 @@ const renovarSteam = () => (renovando ??= (async () => {
   try {
     for (const fim = Date.now() + 20e3; Date.now() < fim;) {
       await pausa(PASSO);
-      const t = await chrome.tabs.get(aba.id).catch(() => null);
-      if (!t || (t.status === 'complete' && t.url?.startsWith('https://store.steampowered.com/'))) break;
+      const a = await chrome.tabs.get(aba.id).catch(() => null);
+      if (!a || (a.status === 'complete' && a.url?.startsWith('https://store.steampowered.com/'))) break;
     }
   } finally {
     await chrome.tabs.remove(aba.id).catch(() => {});
@@ -204,7 +218,7 @@ async function verificar(loja) {
         const visto = (await naPagina(aba.id, { func: loginNaEpic }))[0];
         if (visto) return await anotarConta('epic', visto === 'sim');
       }
-      await mudar((s) => ({ contasErro: { ...s.contasErro, epic: 'A Epic não mostrou se há login. Confiro no próximo resgate.' } }));
+      await mudar((s) => ({ contasErro: { ...s.contasErro, epic: ['erro.epic-login'] } }));
     } finally {
       await chrome.tabs.remove(aba.id).catch(() => {});
     }
@@ -249,9 +263,8 @@ async function avisarSemLogin(pulados, manual) {
   const lembrar = manual ? lojas : lojas.filter((l) => Date.now() - (avisosLogin[l] ?? 0) > 3 * 864e5);
   if (!lembrar.length) return;
   await chrome.storage.local.set({ avisosLogin: { ...avisosLogin, ...Object.fromEntries(lembrar.map((l) => [l, Date.now()])) } });
-  const total = lembrar.reduce((t, l) => t + pulados[l], 0);
-  await avisar(`entrar|${lembrar.join(',')}`, `Falta entrar: ${lembrar.map((l) => NOME_LOJA[l]).join(', ')}`,
-    `${total === 1 ? '1 jogo foi pulado' : `${total} jogos foram pulados`} por falta de login. Clique aqui para entrar, e eu resgato em seguida.`, true);
+  const total = lembrar.reduce((soma, l) => soma + pulados[l], 0);
+  await avisar(`entrar|${lembrar.join(',')}`, t('aviso.entrar', lembrar.map((l) => NOME_LOJA[l]).join(', ')), t('aviso.pulados', total), true);
 }
 
 async function avisarVinculo(o, manual) {
@@ -259,8 +272,8 @@ async function avisarVinculo(o, manual) {
   const chave = `vincular:${o.entrega}`;
   if (!manual && Date.now() - (avisosLogin[chave] ?? 0) < 3 * 864e5) return;
   await chrome.storage.local.set({ avisosLogin: { ...avisosLogin, [chave]: Date.now() } });
-  const loja = ENTREGA[o.entrega]?.nome ?? 'da loja';
-  await avisar(`abrir|${o.id}`, `Ligue sua conta ${loja} à Amazon`, `Os jogos da Amazon que vão para ${loja} precisam disso uma vez. Clique para abrir a página.`, true);
+  const loja = ENTREGA[o.entrega]?.nome ?? t('aviso.da-loja');
+  await avisar(`abrir|${o.id}`, t('aviso.vincular', loja), t('aviso.vincular-texto', loja), true);
 }
 
 /* ---------- Resgate ---------- */
@@ -342,7 +355,7 @@ async function resgatarLista(pedidos, manual = false) {
   }
   for (const [loja, n] of Object.entries(pulados)) await registrar({ tipo: 'pulado', manual, loja, n });
   if (ganhos.length) {
-    await avisar('resgatados', ganhos.length === 1 ? 'Jogo resgatado' : `${ganhos.length} jogos resgatados`, ganhos.map((o) => `${o.titulo} (${NOME_LOJA[o.loja]})`).join(', '), false, 'avisarResgates');
+    await avisar('resgatados', t('aviso.resgatados', ganhos.length), ganhos.map((o) => `${o.titulo} (${NOME_LOJA[o.loja]})`).join(', '), false, 'avisarResgates');
   }
   await avisarSemLogin(pulados, manual);
 }
@@ -359,7 +372,7 @@ async function resgatar(o, soltar, manual) {
   try {
     r = await RESGATES[o.loja](o, controle);
   } catch (e) {
-    console.error('[De Graça]', e);
+    console.error('[GrabZero]', e);
     r = { sinal: 'tempo' };
   }
   ativos.delete(o.id);
@@ -370,11 +383,11 @@ async function resgatar(o, soltar, manual) {
     await registrar({ tipo: r.sinal === 'concluido' ? 'resgatado' : 'ja-tinha', manual, loja: o.loja, titulo: o.titulo });
     // Estava esperando a pessoa quando a rodada acabou: o resumo acompanha.
     await mudar((s) => s.resumo?.atencao.includes(o.id) && { resumo: { ...s.resumo, atencao: s.resumo.atencao.filter((x) => x !== o.id), ganhos: [...s.resumo.ganhos, o.id] } });
-    if (r.codigo) await avisar(`ativar|${o.id}`, `${o.titulo}: falta ativar`, `A Amazon entregou um código para ${ENTREGA[o.entrega].nome}. Clique para ativar.`, true);
+    if (r.codigo) await avisar(`ativar|${o.id}`, t('aviso.ativar', o.titulo), t('aviso.ativar-texto', ENTREGA[o.entrega].nome), true);
   } else if (r.sinal === 'sem-login' || r.sinal === 'sem-prime') {
     await marcar(o.id, { estado: 'nova', motivo: null, aba: null, etapa: null }); // quem precisa de atenção é a conta, não o jogo
   } else {
-    const motivo = MOTIVOS[r.sinal] ? r.sinal : 'tempo';
+    const motivo = MOTIVOS.has(r.sinal) ? r.sinal : 'tempo';
     await marcar(o.id, { estado: 'atencao', motivo, aba: r.aba ?? null, etapa: null });
     await registrar({ tipo: 'falha', manual, loja: o.loja, titulo: o.titulo, motivo });
   }
@@ -513,7 +526,7 @@ async function conduzir(o, controle, injecao, conferir) {
           avisou = sinal;
           fim = Date.now() + LIMITE_PESSOA;
           await marcar(o.id, { estado: 'atencao', motivo: sinal, aba: aba.id });
-          await avisar(`abrir|${o.id}`, o.titulo, MOTIVOS[sinal], true);
+          await avisar(`abrir|${o.id}`, o.titulo, t(`motivo.${sinal}`), true);
           controle.soltar(sinal);
         }
         continue;
@@ -572,7 +585,7 @@ async function avisarPrazo() {
   const perto = faltam.filter((o) => expirando(o));
   if (perto.length) {
     await mudar((s) => ({ ofertas: { ...s.ofertas, ...Object.fromEntries(perto.filter((o) => s.ofertas[o.id]).map((o) => [o.id, { ...s.ofertas[o.id], avisouFim: true }])) } }));
-    await avisar('expirando', perto.length === 1 ? 'Último dia para resgatar' : `Último dia para ${perto.length} jogos`, perto.slice(0, 6).map((o) => o.titulo).join(', ') + (perto.length > 6 ? ` e mais ${perto.length - 6}` : ''));
+    await avisar('expirando', t('aviso.ultimo-dia', perto.length), nomes(perto));
   }
   const proximo = Math.min(...faltam.filter((o) => !expirando(o)).map((o) => o.fim - 864e5 + 60e3));
   if (Number.isFinite(proximo)) await chrome.alarms.create('prazo', { when: proximo });
@@ -593,7 +606,7 @@ async function lembrar({ id, valor }) {
   const o = (await ler()).emBreve.find((x) => x.id === id);
   await mudar((s) => {
     const { [id]: _, ...lembretes } = s.lembretes;
-    if (valor && o) lembretes[id] = { titulo: o.titulo, loja: o.loja, inicio: o.inicio };
+    if (valor && o) lembretes[id] = { titulo: o.titulo, surpresa: o.surpresa, loja: o.loja, inicio: o.inicio };
     return { lembretes };
   });
   if (valor) await agendarLembretes();
@@ -605,7 +618,7 @@ const tocarLembrete = (id) => emFila(async () => {
   if (!l) return;
   await lembrar({ id, valor: false });
   await buscar();
-  await avisar(`lembrete|${id}`, `${l.titulo}: já está de graça`, `A oferta da ${NOME_LOJA[l.loja]} começou. Clique para ver.`, true);
+  await avisar(`lembrete|${id}`, t('aviso.lembrete', l.surpresa ? t('surpresa') : l.titulo), t('aviso.lembrete-texto', NOME_LOJA[l.loja]), true);
   await resgatarAutomatico();
 });
 
@@ -688,7 +701,7 @@ async function montarPainel() {
       await chrome.storage.session.set({ janelaPainel: j.id });
       return;
     } catch (e) {
-      console.warn('[De Graça] janela', e.message);
+      console.warn('[GrabZero] janela', e.message);
     }
   }
 }

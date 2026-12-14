@@ -1,0 +1,11 @@
+{
+  "nome": {
+    "message": "GrabZero: jogos grátis na sua conta"
+  },
+  "descricao": {
+    "message": "Encontra os jogos pagos que ficaram de graça na Epic, Steam, GOG, IndieGala e Amazon Prime e resgata na sua conta."
+  },
+  "abrir": {
+    "message": "Abrir o GrabZero"
+  }
+}

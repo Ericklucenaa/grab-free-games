@@ -17,7 +17,7 @@ export const TEM_LOGIN = {
 };
 
 export const PAGINA_LOGIN = {
-  epic: 'https://www.epicgames.com/id/login?noHostRedirect=true&redirectUrl=https%3A%2F%2Fstore.epicgames.com%2Fpt-BR%2F',
+  epic: 'https://www.epicgames.com/id/login?noHostRedirect=true&redirectUrl=https%3A%2F%2Fstore.epicgames.com%2F',
   steam: 'https://store.steampowered.com/login/',
   gog: 'https://www.gog.com/##openlogin',
   indiegala: 'https://www.indiegala.com/login',

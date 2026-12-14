@@ -1,10 +1,10 @@
-import { lerEpic } from '../regras.js';
+import { Falha, lingua } from '../idioma.js';
+import { NOME_LOJA, lerEpic } from '../regras.js';
 
-const LISTA = 'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=pt-BR&country=BR&allowCountries=BR';
-
-export async function listarEpic() {
-  const r = await fetch(LISTA, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`A Epic respondeu com erro ${r.status}.`);
+export async function listarEpic(pais) {
+  const lista = new URLSearchParams({ locale: lingua === 'pt' ? 'pt-BR' : 'en-US', country: pais, allowCountries: pais });
+  const r = await fetch(`https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?${lista}`, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Falha('erro.resposta', NOME_LOJA.epic, r.status);
   return lerEpic(await r.json());
 }
 
@@ -13,7 +13,7 @@ export async function listarEpic() {
 // Cada chamada olha a tela, dá no máximo um clique e devolve um sinal.
 // Precisa ser autossuficiente: o Chrome copia só esta função para a página.
 export function passoEpic(aceitarTermos) {
-  const eu = (globalThis.__deGraca ??= { obter: 0, obterEm: 0, pedido: 0 });
+  const eu = (globalThis.__grabZero ??= { obter: 0, obterEm: 0, pedido: 0 });
   const visivel = (el) => {
     if (!el) return false;
     const c = el.getBoundingClientRect();
@@ -48,9 +48,17 @@ export function passoEpic(aceitarTermos) {
     // Trava de segurança: sem um total legível e zerado, não clica.
     const totais = [...texto.matchAll(/(?:^|\n)[ \t]*total\b(?![^\n\d]*(?:econom|desconto|sav|discount|reward|recompensa))[^\n\d]*?\s*[^\n\d]*?(\d[\d.,]*|gr[aá]tis|free)/gi)].map((m) => m[1]);
     if (juntar) {
-      const precos = [...texto.matchAll(/(?:R\$|US\$|\$|€|£)\s*(\d[\d.,]*)/g)].map((m) => m[1]);
+      // Preço em qualquer moeda, com o símbolo ou a sigla antes ou depois do número, na mesma linha.
+      const MOEDA = '(?:[A-Z]{0,3}\\$|[€£¥￥₩₹₺₽₴₫฿₪₱₦₸₡]|\\bR|zł|Kč|kr\\.?|Ft|lei|лв\\.?|RM|Rp|Rs\\.?|S/\\.?|TL|AED|ARS|AUD|BGN|BRL|CAD|CHF|CLP|CNY|COP|CRC|CZK|DKK|EUR|GBP|HKD|HUF|IDR|ILS|INR|JPY|KRW|KZT|MXN|MYR|NOK|NZD|PEN|PHP|PLN|QAR|RON|RUB|SAR|SEK|SGD|THB|TRY|TWD|UAH|USD|UYU|VND|ZAR)';
+      const N = '(\\d[\\d.,]*)';
+      const PRECO = new RegExp(`${MOEDA}[^\\S\\n]*${N}|${N}[^\\S\\n]*${MOEDA}(?![A-Za-z])`, 'g');
+      // Imposto ou taxa zerada não diz nada sobre o preço: a linha dela, ou a de baixo do rótulo, não conta.
+      const TAXA = /^(?:sales tax|tax(?:es)?|vat|gst|iva|impostos?|taxas?|fees?)\b(?!.*(?:inclu))/i;
+      const linhas = texto.split('\n').map((l) => l.trim()).filter(Boolean);
+      const precos = linhas.flatMap((l, i) => (TAXA.test(l) || (TAXA.test(linhas[i - 1] ?? '') && !/\d/.test(linhas[i - 1])) ? [] : [...l.matchAll(PRECO)].map((m) => m[1] ?? m[2])));
       if (precos.length) totais.push(...(precos.some((p) => !/[1-9]/.test(p)) ? ['0'] : precos));
-      else if (/\bfree\b|gr[aá]tis|gratuit/i.test(texto)) totais.push('0');
+      // Só a palavra "grátis" vale se não houver nenhum número com cara de preço numa moeda desconhecida.
+      else if (/\bfree\b|gr[aá]tis|gratuit/i.test(texto) && !/\d[.,]\d{2}(?!\d)/.test(texto)) totais.push('0');
     }
     if (!totais.length) {
       eu.semTotalDesde ??= Date.now();

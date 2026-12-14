@@ -5,13 +5,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 iso = lambda d: (datetime.now(timezone.utc) + timedelta(hours=d)).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+MOEDA = {'BR': 'BRL', 'DE': 'EUR'}
+# Telas de pagamento de outros países: (o que aparece, pode confirmar?)
+FORA = {
+    'fora-euro': ('Price|59,99 €|Sale Discount|-59,99 €|VAT included if applicable|0,00 €', True), 'fora-iene': ('Price|¥4,200|¥0', True), 'fora-zloty': ('Cena|199,00 zł|0,00 zł', True), 'fora-sigla': ('TRY 0.00', True), 'fora-rand': ('R 899.00|R 0.00', True),
+    'fora-imposto': ('Price|$59.99|Sales Tax|$0.00', False), 'fora-imposto2': ('$59.99|Tax $0.00', False), 'fora-euro-pago': ('59,99 €|Free returns', False), 'fora-desconhecida': ('XYZ 59.99|Feel free to ask', False),
+}
 def epic(slug, titulo, ini=-24, fim=70, cheio=9990):
     promo = [{'promotionalOffers': [{'startDate': iso(ini), 'endDate': iso(fim), 'discountSetting': {'discountPercentage': 0}}]}]
     return {'title': titulo, 'namespace': 'ns', 'id': slug, 'offerType': 'BASE_GAME', 'productSlug': slug, 'keyImages': [],
-            'price': {'totalPrice': {'originalPrice': cheio, 'discountPrice': 0, 'currencyInfo': {'decimals': 2}}},
+            'price': {'totalPrice': {'originalPrice': cheio, 'discountPrice': 0, 'currencyCode': MOEDA[E['pais']], 'currencyInfo': {'decimals': 2}}},
             'promotions': {'promotionalOffers': promo if ini < 0 else [], 'upcomingPromotionalOffers': promo if ini > 0 else []}}
 
-E = {'logado': True, 'epic': [], 'donos': set(), 'pedidos': [], 'pacotes': [], 'steam_logado': True, 'steam_volta': False, 'steam_visitas': 0, 'steam_prazo': '', 'steam': [], 'captcha_ok': False, 'termos_ok': False, 'epic_fora': False, 'ig': [], 'ig_donos': set(), 'ig_logado': True, 'ig_paginas': [], 'amazon': 'sim', 'amazon_jogos': [], 'amazon_donos': set(), 'amazon_paginas': [], 'epic_ligada': False, 'extras': [], 'gog': [], 'gog_logado': True}
+E = {'logado': True, 'epic': [], 'donos': set(), 'pedidos': [], 'pacotes': [], 'steam_logado': True, 'steam_volta': False, 'steam_visitas': 0, 'steam_prazo': '', 'steam': [], 'captcha_ok': False, 'termos_ok': False, 'epic_fora': False, 'ig': [], 'ig_donos': set(), 'ig_logado': True, 'ig_paginas': [], 'amazon': 'sim', 'amazon_jogos': [], 'amazon_donos': set(), 'amazon_paginas': [], 'epic_ligada': False, 'extras': [], 'gog': [], 'gog_logado': True, 'pais': 'BR', 'pedidos_pais': set()}
 
 PAGINA = """<!doctype html><meta charset=utf-8><title>{t}</title><egs-navigation isloggedin="{log}"></egs-navigation><h1>{t}</h1>
 <button>Discover</button><button>Show more</button><button id=cta style="width:200px;height:40px">{cta}</button><button>Wishlist</button><button>Add to Cart</button><button>Get</button><div id=webPurchaseContainer></div><p id=fim></p>
@@ -61,6 +67,9 @@ class P(BaseHTTPRequestHandler):
         self.sai('x', cod=404)
     def do_GET(self):
         u = urlparse(self.path); h = self.headers['Host'].split(':')[0]; c = u.path
+        if c == '/about/': return self.sai(f'<!doctype html><div data-userinfo="{{&quot;logged_in&quot;:false,&quot;country_code&quot;:&quot;{E["pais"]}&quot;}}"></div>')
+        if c in ('/freeGamesPromotions', '/search/results/', '/api/appdetails'):
+            q = parse_qs(u.query); E['pedidos_pais'].add((c, (q.get('country') or q['cc'])[0], (q.get('locale') or q['l'])[0]))
         if c == '/freeGamesPromotions':
             if E['epic_fora']: return self.sai('erro', cod=503)
             return self.sai({'data': {'Catalog': {'searchStore': {'elements': E['epic']}}}})
@@ -85,6 +94,7 @@ class P(BaseHTTPRequestHandler):
         if c == '/giveaway/claim': E['gog'].append(1); return self.sai({} if len(E['gog']) == 1 else {'message': 'Already claimed'})
         if c == '/checkout':
             s = parse_qs(u.query)['slug'][0]
+            if s in FORA: return self.sai('<!doctype html><meta charset=utf-8>' + ''.join(f'<p>{x}</p>' for x in FORA[s][0].split('|')) + f'<button style="width:200px;height:40px" onclick="fetch(`/pedir?slug={s}`,{{method:`POST`}}).then(()=>parent.postMessage(`ok`,`*`))">Add to library</button>')
             pedir = 'envia()' if s != 'captcha' else "d.innerHTML='<iframe src=/hcaptcha style=width:300px;height:300px></iframe>';const t=setInterval(async()=>{if((await (await fetch('/resolvido')).text())==='1'){clearInterval(t);d.innerHTML='';envia()}},300)"
             if s in ('so-a-vista', 'atras'): pedir = 'requestAnimationFrame(envia)'  # clicar escondido não basta
             # Pagamento novo: sem total e com o captcha já carregado, só que invisível
@@ -106,7 +116,7 @@ class P(BaseHTTPRequestHandler):
             if s == 'contrato': abre = "const i=document.createElement('input');i.id='agree';i.type='checkbox';const b=document.createElement('button');b.textContent='Aceitar';b.onclick=()=>{if(i.checked){i.remove();b.remove();quadro()}};document.body.append(i,b)"
             if s == 'regiao': return self.sai('<!doctype html><meta charset=utf-8><button>Descobrir</button><h1>Este conteúdo está indisponível no momento em sua plataforma ou região.</h1>')
             if s == 'vazia': return self.sai('<!doctype html><button>Discover</button><main>404</main>')
-            pagina = PAGINA.format(tela='checkout' if s in ('normal', 'zi-123', 'visivel', 'captcha', 'biblio-pago', 'so-a-vista', 'atras') else 'purchase', t=s, s=s, cta=cta, log='true' if E['logado'] else 'false', abre=abre)
+            pagina = PAGINA.format(tela='checkout' if s in FORA or s in ('normal', 'zi-123', 'visivel', 'captcha', 'biblio-pago', 'so-a-vista', 'atras') else 'purchase', t=s, s=s, cta=cta, log='true' if E['logado'] else 'false', abre=abre)
             # Página que só se monta quando está à vista, como as que esperam requestAnimationFrame
             if s == 'visivel': pagina = pagina.replace('<button>Get</button>', '').replace('<script>', "<script>cta.textContent='';requestAnimationFrame(()=>{cta.textContent='Get'});", 1)
             if s == 'travado': pagina = pagina.replace('>Get<', '>Mistério<')
@@ -116,7 +126,7 @@ class P(BaseHTTPRequestHandler):
             return self.sai({'success': 1, 'results_html': linhas, 'total_count': len(E['steam'])})
         if c == '/api/appdetails':
             n = parse_qs(u.query)['appids'][0]; a = next(x for x in E['steam'] if str(x['app']) == n)
-            d = {'type': a['tipo'], 'name': a['t'], 'price_overview': {'initial': 3799}, 'package_groups': [{'subs': [{'packageid': a['app'] + 5, 'is_free_license': False, 'price_in_cents_with_discount': 3799}, {'packageid': a['app'] + 1, 'is_free_license': True, 'price_in_cents_with_discount': 0}]}]}
+            d = {'type': a['tipo'], 'name': a['t'], 'price_overview': {'initial': 3799, 'currency': MOEDA[E['pais']]}, 'package_groups': [{'subs': [{'packageid': a['app'] + 5, 'is_free_license': False, 'price_in_cents_with_discount': 3799}, {'packageid': a['app'] + 1, 'is_free_license': True, 'price_in_cents_with_discount': 0}]}]}
             if a.get('base'): d['fullgame'] = {'appid': str(a['base']), 'name': 'Jogo Base'}
             return self.sai({n: {'success': True, 'data': d}})
         if c == '/dynamicstore/userdata/':

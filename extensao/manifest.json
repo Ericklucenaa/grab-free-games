@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "De Graça",
-  "version": "1.1.0",
-  "description": "Encontra os jogos pagos que ficaram de graça na Epic, Steam, GOG, IndieGala e Amazon e resgata na sua conta.",
+  "default_locale": "en",
+  "name": "__MSG_nome__",
+  "short_name": "GrabZero",
+  "version": "2.0.0",
+  "description": "__MSG_descricao__",
   "minimum_chrome_version": "120",
   "icons": { "16": "icones/16.png", "32": "icones/32.png", "48": "icones/48.png", "128": "icones/128.png" },
   "action": {
-    "default_title": "Abrir o De Graça",
+    "default_title": "__MSG_abrir__",
     "default_icon": { "16": "icones/16.png", "32": "icones/32.png" }
   },
   "options_ui": { "page": "config.html", "open_in_tab": true },

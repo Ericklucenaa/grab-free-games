@@ -1,3 +1,4 @@
+import { t } from './idioma.js';
 import { $, botaoCheio, completar, el, pedir, recado, vestir, vista } from './telas/base.js';
 import { desenharBiblioteca, prepararBiblioteca } from './telas/biblioteca.js';
 import { desenharBreve } from './telas/breve.js';
@@ -27,7 +28,7 @@ function desenhar() {
     $('#buscar').classList.toggle('girando', Boolean(s.buscando));
     const semLogin = Object.entries(s.contas ?? {}).some(([l, v]) => v === false && c.lojas[l]);
     $('#aba-contas').classList.toggle('aviso', semLogin);
-    $('#aba-contas').title = semLogin ? 'Falta entrar em uma loja' : '';
+    $('#aba-contas').title = semLogin ? t('aba.contas-aviso') : '';
   }
   document.body.hidden = false;
   if (focado && !vista.raiz.activeElement?.dataset?.foco) vista.raiz.querySelector(`[data-foco="${CSS.escape(focado)}"]`)?.focus({ preventScroll: true });
@@ -75,15 +76,16 @@ document.addEventListener('keydown', atalhos);
 async function prender() {
   const topo = await documentPictureInPicture.requestWindow({ width: Math.max(380, innerWidth), height: innerHeight });
   const d = topo.document;
-  d.documentElement.lang = 'pt-BR';
-  d.title = 'De Graça';
+  d.documentElement.lang = document.documentElement.lang;
+  d.documentElement.dataset.lingua = document.documentElement.dataset.lingua; // os textos já vão traduzidos
+  d.title = document.title;
   d.head.append(el('link', { rel: 'stylesheet', href: chrome.runtime.getURL('painel.css') }));
   d.body.append(...document.body.childNodes);
   d.addEventListener('keydown', atalhos);
   vista.raiz = d;
   $('#fixar').hidden = true;
   desenhar();
-  document.body.append(el('div', { className: 'solto' }, el('p', { textContent: 'O painel está preso na frente das outras janelas.' }), botaoCheio('Trazer para cá', null, null, () => topo.close())));
+  document.body.append(el('div', { className: 'solto' }, el('p', { textContent: t('preso.texto') }), botaoCheio(t('preso.voltar'), null, null, () => topo.close())));
   const { id } = await chrome.windows.getCurrent();
   await chrome.windows.update(id, { state: 'minimized' }).catch(() => {});
   topo.addEventListener('pagehide', () => {
@@ -97,7 +99,7 @@ async function prender() {
 }
 
 $('#fixar').hidden = !('documentPictureInPicture' in window);
-$('#fixar').onclick = () => prender().catch((e) => recado(`Não consegui prender na frente: ${e.message}`, { erro: true }));
+$('#fixar').onclick = () => prender().catch((e) => recado(t('preso.erro', e.message), { erro: true }));
 $('#buscar').onclick = () => pedir('buscar');
 $('#config').onclick = () => pedir('configuracoes');
 

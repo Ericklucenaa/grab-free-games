@@ -6,6 +6,8 @@ async function desenhar() {
   const s = await chrome.storage.local.get(null);
   const c = completar(s.config);
   vestir(c);
+  if (!pronto) prepararConfig(); // depois do idioma, porque monta textos
+  pronto = true;
   desenharConfig(s, c);
   document.body.hidden = false;
 }
@@ -29,7 +31,7 @@ addEventListener('scroll', acompanhar, { passive: true });
 addEventListener('resize', acompanhar);
 
 $('#abrir-painel').onclick = () => pedir('painel');
-prepararConfig();
+let pronto = false;
 chrome.storage.onChanged.addListener((_, area) => { if (area === 'local') desenhar(); });
 await desenhar();
 acompanhar();

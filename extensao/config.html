@@ -1,84 +1,87 @@
 <!doctype html>
-<html lang="pt-BR" data-tema="auto">
+<html lang="en" data-tema="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Configurações do De Graça</title>
+<title data-t="cfg.pagina">GrabZero settings</title>
 <link rel="icon" href="icones/32.png">
 <link rel="stylesheet" href="painel.css">
 </head>
 <body class="pagina" hidden>
   <aside>
-    <p class="marca"><img src="icones/128.png" alt="" width="28" height="28">De Graça</p>
-    <nav id="indice" aria-label="Seções das configurações">
-      <a href="#secao-resgate">Resgate</a>
-      <a href="#secao-plataforma">Por plataforma</a>
-      <a href="#secao-avisos">Avisos</a>
-      <a href="#secao-aparencia">Aparência</a>
-      <a href="#secao-sobre">Sobre</a>
+    <p class="marca"><img src="icones/128.png" alt="" width="28" height="28">GrabZero</p>
+    <nav id="indice" aria-label="Settings sections" data-t-aria-label="cfg.secoes">
+      <a href="#secao-resgate" data-t="cfg.resgate">Claiming</a>
+      <a href="#secao-plataforma" data-t="cfg.plataforma">By store</a>
+      <a href="#secao-avisos" data-t="cfg.avisos">Notifications</a>
+      <a href="#secao-aparencia" data-t="cfg.aparencia">Appearance</a>
+      <a href="#secao-sobre" data-t="cfg.sobre">About</a>
     </nav>
   </aside>
   <main>
     <div class="resumo com-acao">
-      <div><h1>Configurações</h1><p>Cada mudança é salva na hora.</p></div>
-      <button type="button" class="botao suave" id="abrir-painel">Abrir painel</button>
+      <div><h1 data-t="configuracoes">Settings</h1><p data-t="cfg.salva">Every change is saved right away.</p></div>
+      <button type="button" class="botao suave" id="abrir-painel" data-t="cfg.abrir-painel">Open panel</button>
     </div>
     <form id="ajustes">
       <fieldset id="secao-resgate">
-        <legend tabindex="-1">Resgate</legend>
+        <legend tabindex="-1" data-t="cfg.resgate">Claiming</legend>
         <div class="grupo">
-          <label class="chave"><span>Resgate automático<small id="quando-autorizou"></small></span><input type="checkbox" role="switch" name="auto"></label>
-          <label class="campo"><span>Procurar jogos</span>
-            <select name="intervaloHoras"><option value="3">a cada 3 horas</option><option value="6">a cada 6 horas</option><option value="12">a cada 12 horas</option><option value="24">uma vez por dia</option></select></label>
+          <label class="chave"><span data-t="cfg.auto">Automatic claim<small id="quando-autorizou"></small></span><input type="checkbox" role="switch" name="auto"></label>
+          <label class="campo"><span data-t="cfg.procurar">Look for games</span>
+            <select name="intervaloHoras"><option value="3" data-t="cfg.horas-3">every 3 hours</option><option value="6" data-t="cfg.horas-6">every 6 hours</option><option value="12" data-t="cfg.horas-12">every 12 hours</option><option value="24" data-t="cfg.horas-24">once a day</option></select></label>
+          <div class="campo"><span data-t="cfg.pais">Your country<small data-t="cfg.pais-texto">Detected by Steam. Sets the prices and which games are listed.</small></span><span class="valor" id="pais"></span></div>
         </div>
       </fieldset>
       <fieldset id="secao-plataforma">
-        <legend tabindex="-1">Por plataforma</legend>
+        <legend tabindex="-1" data-t="cfg.plataforma">By store</legend>
         <div class="grupo" id="por-plataforma"></div>
         <div id="extra-epic">
-          <label class="chave"><span>Aceitar contratos à parte<small>Alguns jogos da Epic mostram um contrato próprio. Desligado, eu te chamo para ler.</small></span><input type="checkbox" role="switch" name="aceitarTermos"></label>
+          <label class="chave"><span data-t="cfg.contratos">Accept separate agreements<small data-t="cfg.contratos-texto">Some Epic games show an agreement of their own. When off, I call you to read it.</small></span><input type="checkbox" role="switch" name="aceitarTermos"></label>
         </div>
         <div id="extra-steam">
-          <label class="chave"><span>Incluir DLCs<small>Só as de jogos que você já tem.</small></span><input type="checkbox" role="switch" name="dlc"></label>
-          <label class="campo"><span>Nota mínima</span>
-            <select name="notaMinima"><option value="0">qualquer</option><option value="70">70% positivas</option><option value="80">80% positivas</option><option value="90">90% positivas</option></select></label>
+          <label class="chave"><span data-t="cfg.dlc">Include DLC<small data-t="cfg.dlc-texto">Only for games you already own.</small></span><input type="checkbox" role="switch" name="dlc"></label>
+          <label class="campo"><span data-t="cfg.nota">Minimum rating</span>
+            <select name="notaMinima"><option value="0" data-t="cfg.nota-0">any</option><option value="70" data-t="cfg.nota-70">70% positive</option><option value="80" data-t="cfg.nota-80">80% positive</option><option value="90" data-t="cfg.nota-90">90% positive</option></select></label>
         </div>
       </fieldset>
       <fieldset id="secao-avisos">
-        <legend tabindex="-1">Avisos do Windows</legend>
+        <legend tabindex="-1" data-t="cfg.avisos">Notifications</legend>
         <div class="grupo">
-          <label class="chave"><span>Mostrar avisos<small>Inclui pedidos de login e lembretes.</small></span><input type="checkbox" role="switch" name="avisos"></label>
-          <label class="chave"><span>Novas ofertas</span><input type="checkbox" role="switch" name="avisarNovas"></label>
-          <label class="chave"><span>Último dia de uma oferta</span><input type="checkbox" role="switch" name="avisarExpirando"></label>
-          <label class="chave"><span>Jogos resgatados</span><input type="checkbox" role="switch" name="avisarResgates"></label>
+          <label class="chave"><span data-t="cfg.mostrar-avisos">Show notifications<small data-t="cfg.mostrar-avisos-texto">Includes sign-in requests and reminders.</small></span><input type="checkbox" role="switch" name="avisos"></label>
+          <label class="chave"><span data-t="cfg.avisar-novas">New offers</span><input type="checkbox" role="switch" name="avisarNovas"></label>
+          <label class="chave"><span data-t="cfg.avisar-fim">Last day of an offer</span><input type="checkbox" role="switch" name="avisarExpirando"></label>
+          <label class="chave"><span data-t="cfg.avisar-resgates">Claimed games</span><input type="checkbox" role="switch" name="avisarResgates"></label>
         </div>
       </fieldset>
       <fieldset id="secao-aparencia">
-        <legend tabindex="-1">Aparência</legend>
+        <legend tabindex="-1" data-t="cfg.aparencia">Appearance</legend>
         <div class="grupo">
-          <div class="campo" role="radiogroup" aria-label="Tema"><span>Tema</span>
-            <span class="opcoes"><label><input type="radio" name="tema" value="auto">Automático</label><label><input type="radio" name="tema" value="claro">Claro</label><label><input type="radio" name="tema" value="escuro">Escuro</label></span></div>
-          <label class="chave"><span>Modo compacto<small>Ofertas em lista, com capas menores.</small></span><input type="checkbox" role="switch" name="compacto"></label>
-          <label class="chave"><span>Mostrar outras lojas<small>Só aviso e mostro o link.</small></span><input type="checkbox" role="switch" name="outras"></label>
+          <label class="campo"><span data-t="cfg.idioma">Language</span>
+            <select name="idioma"><option value="auto" data-t="cfg.idioma-auto">Same as Chrome</option><option value="en" lang="en">English</option><option value="pt" lang="pt-BR">Português</option></select></label>
+          <div class="campo" role="radiogroup" aria-label="Theme" data-t-aria-label="cfg.tema"><span data-t="cfg.tema">Theme</span>
+            <span class="opcoes"><label data-t="cfg.tema-auto"><input type="radio" name="tema" value="auto">Automatic</label><label data-t="cfg.tema-claro"><input type="radio" name="tema" value="claro">Light</label><label data-t="cfg.tema-escuro"><input type="radio" name="tema" value="escuro">Dark</label></span></div>
+          <label class="chave"><span data-t="cfg.compacto">Compact mode<small data-t="cfg.compacto-texto">Offers as a list, with smaller covers.</small></span><input type="checkbox" role="switch" name="compacto"></label>
+          <label class="chave"><span data-t="cfg.outras">Show other stores<small data-t="cfg.outras-texto">I only tell you and show the link.</small></span><input type="checkbox" role="switch" name="outras"></label>
         </div>
       </fieldset>
       <fieldset id="secao-sobre">
-        <legend tabindex="-1">Sobre</legend>
+        <legend tabindex="-1" data-t="cfg.sobre">About</legend>
         <div class="grupo">
-          <div class="campo"><span>Gostou da extensão?<small>Ela é gratuita. Se quiser apoiar, aceito um café.</small></span><a class="botao suave" href="https://buymeacoffee.com/ShiftF13" target="_blank" rel="noopener">Buy me a coffee</a></div>
-          <div class="campo"><span>Algo não funcionou?<small>Copia o que a extensão registrou, sem senhas nem códigos. Pode ter o nome da sua conta: confira antes de enviar.</small></span><button type="button" class="botao suave" id="diagnostico">Copiar diagnóstico</button></div>
-          <div class="campo"><span id="versao"></span><button type="button" class="botao suave" id="rever">Rever apresentação</button></div>
+          <div class="campo"><span data-t="cfg.gostou">Enjoying GrabZero?<small data-t="cfg.gostou-texto">It is free. If you want to support it, buy me a coffee.</small></span><a class="botao suave" href="https://buymeacoffee.com/ShiftF13" target="_blank" rel="noopener">Buy me a coffee</a></div>
+          <div class="campo"><span data-t="cfg.problema">Something not working?<small data-t="cfg.problema-texto">Copies what the extension recorded, without passwords or codes. It may include your account name, so check it before sending.</small></span><button type="button" class="botao suave" id="diagnostico" data-t="cfg.copiar">Copy diagnostics</button></div>
+          <div class="campo"><span id="versao"></span><button type="button" class="botao suave" id="rever" data-t="cfg.rever">Show the introduction</button></div>
         </div>
       </fieldset>
     </form>
   </main>
 <dialog id="autorizar" aria-labelledby="autorizar-titulo">
   <form method="dialog">
-    <h2 id="autorizar-titulo">Autorizar o resgate automático?</h2>
-    <p>Vou resgatar sozinho os jogos grátis das plataformas ligadas, a começar pelos que estão selecionados agora. O que você desmarcar ou descartar fica de fora.</p>
-    <p>Só confirmo com o total em R$ 0,00. Na Epic, isso também aceita o contrato do jogo e declara que você tem mais de 18 anos. Na GOG, pode assinar a newsletter.</p>
-    <p>Tudo o que eu fizer fica anotado em Biblioteca, Atividade.</p>
-    <div class="acoes"><button value="nao" class="botao suave">Agora não</button><button value="sim" class="botao">Autorizar</button></div>
+    <h2 id="autorizar-titulo" data-t="cfg.autorizar-titulo">Authorize automatic claiming?</h2>
+    <p data-t="cfg.autorizar-1">I will claim free games from the stores you turned on without asking each time, starting with the ones selected now. Games you unselect or dismiss are left out.</p>
+    <p data-t="cfg.autorizar-2">I only confirm when the total is zero. On Epic, this also accepts the game’s agreement and states that you are over 18. On GOG, it may subscribe you to the newsletter.</p>
+    <p data-t="cfg.autorizar-3">Everything I do is recorded in Library, Activity.</p>
+    <div class="acoes"><button value="nao" class="botao suave" data-t="cfg.agora-nao">Not now</button><button value="sim" class="botao" data-t="cfg.autorizar">Authorize</button></div>
   </form>
 </dialog>
 <div id="recado" role="status" hidden></div>

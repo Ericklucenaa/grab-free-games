@@ -1,70 +1,69 @@
+import { t, textoDoErro } from '../idioma.js';
 import {
-  ENTREGA, MOTIVOS, NOME_LOJA, PLATAFORMAS, SITUACAO,
+  COR_DA_SITUACAO, ENTREGA, NOME_LOJA, PLATAFORMAS,
   economia, escolhida, expirando, faltaOJogo, foraDaRegiao, jaESua, organizar, passaNoFiltro, quantoFalta, situacao, valeTentar, vencida,
 } from '../regras.js';
 import {
-  $, CURTO, botaoCheio, botaoSuave, botaoTexto, capa, dia, dinheiro, el, encher, filtros, hora, icone, jogos, juntos, linkDoJogo,
-  nomeDaLoja, pedir, plural, porLoja, quando, recado, somas, vazio, vista,
+  $, CURTO, botaoCheio, botaoSuave, botaoTexto, capa, dia, dinheiro, el, encher, filtros, hora, icone, juntos, linkDoJogo,
+  nomeDaLoja, pedir, porLoja, quando, recado, somas, vazio, vista,
 } from './base.js';
 
 const filtro = { busca: '', loja: 'todas', ordem: localStorage.getItem('ordem') ?? 'fim' };
-const ETAPAS = { 1: 'Abrindo a página', 2: 'Confirmando o pedido', 3: 'Conferindo na sua conta' };
 let redesenhar = () => {};
 
 export function descartar(o) {
   pedir('descartar', { id: o.id, valor: true });
-  recado(`${o.titulo} descartado`, { botao: 'Desfazer', fazer: () => pedir('descartar', { id: o.id, valor: false }) });
+  recado(t('descartado', o.titulo), { botao: t('desfazer'), fazer: () => pedir('descartar', { id: o.id, valor: false }) });
 }
 
 function prazo(o) {
   if (!o.fim) return '';
-  if (o.soDia) return `até ${dia(o.fim)}`;
-  return `${expirando(o) ? '' : 'acaba '}em ${quantoFalta(o.fim - Date.now())}`; // junto de "Expirando" ou de "Disponível"
+  if (o.soDia) return t('prazo.ate', dia(o.fim));
+  return t(expirando(o) ? 'prazo.em' : 'prazo.acaba', quantoFalta(o.fim - Date.now())); // junto de "Expirando" ou de "Disponível"
 }
 
 function motivo(o) {
-  if (o.motivo === 'vincular') return `Falta ligar sua conta ${ENTREGA[o.entrega]?.nome ?? 'da loja'} à Amazon. É uma vez só.`;
-  return MOTIVOS[o.motivo] ?? MOTIVOS.tempo;
+  return o.motivo === 'vincular' && ENTREGA[o.entrega] ? t('vincular-loja', ENTREGA[o.entrega].nome) : t(`motivo.${o.motivo ?? 'tempo'}`);
 }
 
 function acoes(o) {
   const falhou = o.estado === 'atencao' && !o.aba && !['vincular', 'sem-pacote', 'precisa-base'].includes(o.motivo);
-  const abrir = (falhou ? botaoSuave : botaoCheio)('Abrir página', `Abrir página: ${o.titulo}`, `abrir ${o.id}`, () => pedir('abrir', { id: o.id }));
-  const deNovo = (falhou ? botaoCheio : botaoSuave)('Tentar de novo', `Tentar de novo: ${o.titulo}`, `denovo ${o.id}`, () => pedir('resgatar', { id: o.id }));
-  const feito = botaoTexto('Já resgatei', `Já resgatei ${o.titulo}`, `feito ${o.id}`, () => pedir('ja-resgatei', { id: o.id }));
+  const abrir = (falhou ? botaoSuave : botaoCheio)(t('abrir-pagina'), `${t('abrir-pagina')}: ${o.titulo}`, `abrir ${o.id}`, () => pedir('abrir', { id: o.id }));
+  const deNovo = (falhou ? botaoCheio : botaoSuave)(t('tentar-de-novo'), `${t('tentar-de-novo')}: ${o.titulo}`, `denovo ${o.id}`, () => pedir('resgatar', { id: o.id }));
+  const feito = botaoTexto(t('ja-resgatei'), `${t('ja-resgatei')}: ${o.titulo}`, `feito ${o.id}`, () => pedir('ja-resgatei', { id: o.id }));
   if (o.estado === 'resgatando') return [feito];
   if (o.motivo === 'vincular') return [abrir, deNovo];
   return falhou ? [deNovo, abrir, feito] : [abrir, feito]; // sem falha, a página está esperando a pessoa
 }
 
-const botaoTirar = (o) => el('button', { type: 'button', className: 'icone tirar', title: 'Descartar', ariaLabel: `Descartar ${o.titulo}`, foco: `tirar ${o.id}`, onclick: () => descartar(o) }, icone('x'));
+const botaoTirar = (o) => el('button', { type: 'button', className: 'icone tirar', title: t('descartar'), ariaLabel: t('descartar-qual', o.titulo), foco: `tirar ${o.id}`, onclick: () => descartar(o) }, icone('x'));
 
 function cartao(o, st) {
   const trabalhando = st === 'resgatando';
-  const texto = trabalhando ? `${ETAPAS[o.etapa ?? 1]}…`
+  const texto = trabalhando ? t(`etapa.${o.etapa ?? 1}`)
     : st === 'fila' ? null
     : o.estado === 'atencao' ? motivo(o)
-    : o.loja === 'steam' && !o.pacote ? MOTIVOS['sem-pacote'] : null;
+    : o.loja === 'steam' && !o.pacote ? t('motivo.sem-pacote') : null;
   const quer = escolhida(o);
   const destino = ENTREGA[o.entrega];
-  const origem = [NOME_LOJA[o.loja], o.tipo === 'dlc' && !o.jogoBase && 'DLC', destino && (destino.codigo ? `código para ${destino.nome}` : `vai para ${destino.nome}`)].filter(Boolean).join(', ');
+  const origem = [NOME_LOJA[o.loja], o.tipo === 'dlc' && !o.jogoBase && 'DLC', destino && (t(destino.codigo ? 'codigo-para' : 'vai-para', destino.nome))].filter(Boolean).join(', ');
   const tirar = !trabalhando && botaoTirar(o);
   const fim = ['disponivel', 'expirando'].includes(st) && prazo(o);
   return el('article', { className: `jogo${texto ? ' largo' : ''}${quer ? '' : ' deixado'}` },
     capa(o),
-    el('label', { className: 'marcar', title: quer ? 'Selecionado para resgatar' : 'Fica de fora' },
-      el('input', { type: 'checkbox', checked: quer, disabled: trabalhando || st === 'fila', ariaLabel: `Resgatar ${o.titulo}`, foco: `marcar ${o.id}`, onchange: (e) => pedir('marcar', { ids: [o.id], valor: e.target.checked }) })),
+    el('label', { className: 'marcar', title: t(quer ? 'selecionado-dica' : 'de-fora-dica') },
+      el('input', { type: 'checkbox', checked: quer, disabled: trabalhando || st === 'fila', ariaLabel: t('resgatar-qual', o.titulo), foco: `marcar ${o.id}`, onchange: (e) => pedir('marcar', { ids: [o.id], valor: e.target.checked }) })),
     el('div', { className: 'corpo' },
       el('p', { className: 'origem', textContent: origem, title: origem }),
       el('h3', { title: o.titulo }, linkDoJogo(o, { textContent: o.titulo, foco: `titulo ${o.id}` })),
-      o.jogoBase && el('p', { className: 'de-quem', textContent: `DLC de ${o.jogoBase.nome}`, title: `DLC de ${o.jogoBase.nome}` }),
-      el('p', { className: 'preco' }, el('strong', { textContent: 'Grátis' }), o.precoCheio && el('s', { textContent: dinheiro(o.precoCheio, o.moeda), ariaLabel: `Preço normal: ${dinheiro(o.precoCheio, o.moeda)}` })),
-      el('p', { className: `situacao ${SITUACAO[st].cor}`, title: o.fim ? `Até ${dia(o.fim)}${o.soDia ? '' : `, ${hora(o.fim)}`}` : 'A loja não informou até quando' },
-        el('strong', { textContent: SITUACAO[st].nome }), fim && el('span', { textContent: fim })),
+      o.jogoBase && el('p', { className: 'de-quem', textContent: t('dlc-de', o.jogoBase.nome), title: t('dlc-de', o.jogoBase.nome) }),
+      el('p', { className: 'preco' }, el('strong', { textContent: t('gratis') }), o.precoCheio && el('s', { textContent: dinheiro(o.precoCheio, o.moeda), ariaLabel: t('preco-normal', dinheiro(o.precoCheio, o.moeda)) })),
+      el('p', { className: `situacao ${COR_DA_SITUACAO[st]}`, title: o.fim ? t('prazo.dica', o.soDia ? dia(o.fim) : quando(o.fim)) : t('prazo.nenhum') },
+        el('strong', { textContent: t(`situacao.${st}`) }), fim && el('span', { textContent: fim })),
       texto && el('p', { className: 'explica', textContent: texto }),
-      trabalhando && el('progress', { max: 3, value: o.etapa ?? 1, ariaLabel: `Andamento de ${o.titulo}` }),
+      trabalhando && el('progress', { max: 3, value: o.etapa ?? 1, ariaLabel: t('andamento-de', o.titulo) }),
       texto ? el('div', { className: 'acoes' }, ...acoes(o), tirar)
-        : el('div', { className: 'pe' }, linkDoJogo(o, { className: 'texto', textContent: 'Ver página', ariaLabel: `Ver página: ${o.titulo}`, foco: `ver ${o.id}` }), tirar)));
+        : el('div', { className: 'pe' }, linkDoJogo(o, { className: 'texto', textContent: t('ver-pagina'), ariaLabel: `${t('ver-pagina')}: ${o.titulo}`, foco: `ver ${o.id}` }), tirar)));
 }
 
 const linha = (o, detalhe, ...acao) =>
@@ -82,29 +81,29 @@ function resumo(s) {
   const ganhou = r.ganhos.length;
   const partes = [
     ganhou && `${nomes(r.ganhos)}.`,
-    r.jaTinha.length && `${plural(r.jaTinha.length, 'já era seu', 'já eram seus')}: ${nomes(r.jaTinha)}.`,
-    r.atencao.length && `${plural(r.atencao.length, 'precisa', 'precisam')} de você: ${nomes(r.atencao)}.`,
-    r.falhas.length && `${plural(r.falhas.length, 'falhou', 'falharam')}: ${nomes(r.falhas)}.`,
-    fora && `${plural(fora, 'jogo ficou', 'jogos ficaram')} de fora por falta de login.`,
+    r.jaTinha.length && t('resumo.ja-tinha', r.jaTinha.length, nomes(r.jaTinha)),
+    r.atencao.length && t('resumo.atencao', r.atencao.length, nomes(r.atencao)),
+    r.falhas.length && t('resumo.falhas', r.falhas.length, nomes(r.falhas)),
+    fora && t('resumo.fora', fora),
   ].filter(Boolean);
   const tentar = r.falhas.filter((id) => s.ofertas[id] && !jaESua(s.ofertas[id]) && valeTentar(s.ofertas[id]));
   return faixa(ganhou ? 'verde' : r.falhas.length || fora ? 'vermelho' : 'cinza',
-    `${ganhou ? plural(ganhou, 'jogo resgatado', 'jogos resgatados') : 'Nenhum jogo novo na conta'}${r.manual ? '' : ', no automático'}`,
+    `${ganhou ? t('resumo.ganhou', ganhou) : t('resumo.nenhum')}${r.manual ? '' : t('resumo.automatico')}`,
     partes.join(' '),
-    tentar.length ? [botaoSuave('Tentar de novo', 'Tentar de novo os que falharam', 'resumo-denovo', () => pedir('tentar-falhas'))] : [],
-    el('button', { type: 'button', className: 'icone', title: 'Fechar resumo', ariaLabel: 'Fechar resumo', foco: 'resumo-x', onclick: () => pedir('dispensar-resumo') }, icone('x')));
+    tentar.length ? [botaoSuave(t('tentar-de-novo'), t('resumo.tentar'), 'resumo-denovo', () => pedir('tentar-falhas'))] : [],
+    el('button', { type: 'button', className: 'icone', title: t('resumo.fechar'), ariaLabel: t('resumo.fechar'), foco: 'resumo-x', onclick: () => pedir('dispensar-resumo') }, icone('x')));
 }
 
 async function copiarEAbrir(o) {
   const copiou = await vista.raiz.defaultView.navigator.clipboard.writeText(o.codigo).then(() => true, () => false);
-  if (!copiou) recado('Não consegui copiar o código. Copie daqui do painel.', { erro: true });
+  if (!copiou) recado(t('ativar.sem-copia'), { erro: true });
   pedir('ativar', { id: o.id });
 }
 const paraAtivar = (ofertas) => el('section', { className: 'faixa laranja codigos', id: 'ativar' }, el('div', {},
-  el('strong', { textContent: 'Falta ativar' }), el('p', { textContent: 'A Amazon entregou um código. Eu copio e abro a página; você confirma.' }),
+  el('strong', { textContent: t('ativar.titulo') }), el('p', { textContent: t('ativar.texto') }),
   el('ul', { className: 'linhas' }, ...ofertas.map((o) => linha(o, `${ENTREGA[o.entrega].nome}: ${o.codigo}`,
-    botaoCheio('Ativar', `Ativar ${o.titulo}`, `ativar ${o.id}`, () => copiarEAbrir(o)),
-    botaoTexto('Já ativei', `Já ativei ${o.titulo}`, `ativei ${o.id}`, () => pedir('ja-ativei', { id: o.id })))))));
+    botaoCheio(t('ativar.botao'), `${t('ativar.botao')}: ${o.titulo}`, `ativar ${o.id}`, () => copiarEAbrir(o)),
+    botaoTexto(t('ativar.feito'), `${t('ativar.feito')}: ${o.titulo}`, `ativei ${o.id}`, () => pedir('ja-ativei', { id: o.id })))))));
 
 function faixas(s, c, lista) {
   const r = []; // [chave, o que muda o desenho, desenho]
@@ -114,12 +113,12 @@ function faixas(s, c, lista) {
   const deFora = lista.filter((o) => s.contas?.[o.loja] === false && escolhida(o));
   if (deFora.length) {
     const lojas = PLATAFORMAS.filter((l) => deFora.some((o) => o.loja === l));
-    r.push(['login', [deFora.length, lojas], () => faixa('vermelho', 'Login necessário', `${plural(deFora.length, 'jogo', 'jogos')} de fora até você entrar em ${juntos(lojas.map((l) => NOME_LOJA[l]))}.`,
-      lojas.map((loja) => botaoSuave(lojas.length > 1 ? CURTO[loja] : 'Entrar', `Entrar: ${NOME_LOJA[loja]}`, `entrar ${loja}`, () => pedir('entrar', { loja }))))]);
+    r.push(['login', [deFora.length, lojas], () => faixa('vermelho', t('login.titulo'), t('login.texto', deFora.length, juntos(lojas.map((l) => NOME_LOJA[l]))),
+      lojas.map((loja) => botaoSuave(lojas.length > 1 ? CURTO[loja] : t('entrar'), `${t('entrar')}: ${NOME_LOJA[loja]}`, `entrar ${loja}`, () => pedir('entrar', { loja }))))]);
   }
   for (const [loja, texto] of Object.entries(s.erros ?? {})) {
     if (!c.lojas[loja === 'extras' ? 'outras' : loja]) continue;
-    r.push([`erro ${loja}`, texto, () => faixa('vermelho', texto, loja === 'extras' ? 'Dele vêm os jogos de outras lojas.' : 'O que eu já sabia dessa loja continua na lista.', [botaoSuave('Buscar de novo', `Buscar de novo: ${NOME_LOJA[loja] ?? 'GamerPower'}`, `rebuscar ${loja}`, () => pedir('buscar'))])]);
+    r.push([`erro ${loja}`, texto, () => faixa('vermelho', textoDoErro(texto), t(loja === 'extras' ? 'erro-faixa.extras' : 'erro-faixa.loja'), [botaoSuave(t('buscar-de-novo'), `${t('buscar-de-novo')}: ${NOME_LOJA[loja] ?? 'GamerPower'}`, `rebuscar ${loja}`, () => pedir('buscar'))])]);
   }
   return r;
 }
@@ -142,9 +141,9 @@ export function desenharOfertas(s, c) {
   const ligadas = PLATAFORMAS.filter((l) => c.lojas[l]);
 
   const guardado = somas(economia(todas));
-  $('#quantos').textContent = primeira ? 'Procurando jogos grátis' : lista.length ? plural(lista.length, 'jogo grátis', 'jogos grátis') : 'Ofertas';
-  $('#economizado').textContent = guardado ? `Você já economizou ${guardado}` : '';
-  $('#situacao').textContent = primeira ? '' : s.buscando ? 'Procurando nas lojas…' : s.ultimaBusca ? `Atualizado ${quando(s.ultimaBusca)}` : '';
+  $('#quantos').textContent = primeira ? t('quantos.procurando') : lista.length ? t('quantos.jogos', lista.length) : t('aba.ofertas');
+  $('#economizado').textContent = guardado ? t('economizou', guardado) : '';
+  $('#situacao').textContent = primeira ? '' : s.buscando ? t('situacao-busca.procurando') : s.ultimaBusca ? t('situacao-busca.atualizado', quando(s.ultimaBusca)) : '';
   encher($('#faixas'), faixas(s, c, lista), (f) => f[0], (f) => JSON.stringify(f[1]), (f) => f[2]());
 
   // Busca, ordem e filtros só aparecem quando ajudam
@@ -160,12 +159,12 @@ export function desenharOfertas(s, c) {
   const marcados = podem.filter(escolhida);
   const geral = lista.filter((o) => valeTentar(o) && escolhida(o));
   $('#selecao').hidden = podem.length < 2;
-  const t = $('#todos');
-  t.checked = marcados.length === podem.length;
-  t.indeterminate = marcados.length > 0 && !t.checked;
-  t.disabled = Boolean(rodada);
-  t.onchange = () => pedir('marcar', { ids: podem.map((o) => o.id), valor: marcados.length !== podem.length });
-  $('#marcados').textContent = `${marcados.length} de ${podem.length}`;
+  const todos = $('#todos');
+  todos.checked = marcados.length === podem.length;
+  todos.indeterminate = marcados.length > 0 && !todos.checked;
+  todos.disabled = Boolean(rodada);
+  todos.onchange = () => pedir('marcar', { ids: podem.map((o) => o.id), valor: marcados.length !== podem.length });
+  $('#marcados').textContent = t('marcados', marcados.length, podem.length);
 
   if (primeira) encher($('#grade'), [1, 2, 3, 4], (i) => i, () => '', esqueleto);
   else encher($('#grade'), mostra, (o) => o.id, (o) => JSON.stringify([o, st.get(o.id), prazo(o)]), (o) => cartao(o, st.get(o.id)));
@@ -173,17 +172,17 @@ export function desenharOfertas(s, c) {
 
   const limpar = () => { filtro.busca = $('#busca').value = ''; filtro.loja = 'todas'; redesenhar(); };
   const nada = primeira || mostra.length ? null
-    : !ligadas.length ? ['Nenhuma plataforma ligada', 'Escolha de quais lojas quer receber jogos.', 'Abrir Contas', () => $('#aba-contas').click()]
-    : lista.length ? ['Nenhum jogo com esse filtro', '', 'Limpar filtros', limpar]
-    : Object.keys(s.erros ?? {}).length ? ['Não consegui ver todas as lojas', 'Busque de novo daqui a pouco.']
-    : [todas.some((o) => jaESua(o) && o.ativa) ? 'Você já pegou tudo' : 'Nada de graça agora', s.proximaBusca ? `Procuro de novo ${quando(s.proximaBusca)}.` : ''];
+    : !ligadas.length ? [t('nada.sem-plataforma'), t('nada.sem-plataforma-texto'), t('nada.abrir-contas'), () => $('#aba-contas').click()]
+    : lista.length ? [t('nada.filtro'), '', t('nada.limpar'), limpar]
+    : Object.keys(s.erros ?? {}).length ? [t('nada.erro'), t('nada.erro-texto')]
+    : [todas.some((o) => jaESua(o) && o.ativa) ? t('nada.pegou-tudo') : t('nada.nada'), s.proximaBusca ? t('nada.proxima', quando(s.proximaBusca)) : ''];
   encher($('#nada'), nada ? [nada] : [], () => 'nada', (n) => JSON.stringify(n), ([titulo, texto, botao, fazer]) => vazio(titulo, texto, botao && botaoSuave(botao, null, 'nada', fazer)));
 
   const notas = [];
   const ocultas = todas.filter((o) => o.ativa && !jaESua(o) && !o.descartada && !vencida(o) && c.lojas[o.loja] && !passaNoFiltro(o, c) && !foraDaRegiao(o) && !faltaOJogo(o, c));
-  if (ocultas.length) notas.push(`${plural(ocultas.length, 'oferta escondida', 'ofertas escondidas')} pelas suas preferências.`);
+  if (ocultas.length) notas.push(t('notas.escondidas', ocultas.length));
   const semRegiao = todas.filter((o) => o.ativa && foraDaRegiao(o) && !vencida(o)).length;
-  if (semRegiao) notas.push(semRegiao === 1 ? '1 jogo ignorado: indisponível na sua região.' : `${semRegiao} jogos ignorados: indisponíveis na sua região.`);
+  if (semRegiao) notas.push(t('notas.regiao', semRegiao));
   $('#notas').textContent = notas.join(' ');
 
   // DLC grátis de jogo que falta: aparece com o nome do jogo e o caminho até ele
@@ -191,21 +190,21 @@ export function desenharOfertas(s, c) {
   $('#dlcs').hidden = !semJogo.length || !['todas', 'steam'].includes(filtro.loja);
   $('#dlcs summary span').textContent = semJogo.length;
   $('#ver-dlcs').hidden = $('#dlcs').hidden || lista.length < 3; // com a lista curta elas já estão à vista
-  $('#ver-dlcs').textContent = `${plural(semJogo.length, 'DLC grátis pede', 'DLCs grátis pedem')} o jogo principal`;
+  $('#ver-dlcs').textContent = t('dlcs.atalho', semJogo.length);
   encher($('#dlcs ul'), semJogo, (o) => o.id, (o) => JSON.stringify([o, prazo(o)]), (o) => linha(o,
-    [o.jogoBase && `Precisa de ${o.jogoBase.nome}`, [o.precoCheio && `De ${dinheiro(o.precoCheio, o.moeda)} por grátis`, prazo(o)].filter(Boolean).join(', ')].filter(Boolean),
-    o.jogoBase && botaoTexto('Ver o jogo', `Ver o jogo ${o.jogoBase.nome}`, `base ${o.id}`, () => pedir('abrir-base', { id: o.id })), botaoTirar(o)));
+    [o.jogoBase && t('dlcs.precisa', o.jogoBase.nome), [o.precoCheio && t('dlcs.preco', dinheiro(o.precoCheio, o.moeda)), prazo(o)].filter(Boolean).join(', ')].filter(Boolean),
+    o.jogoBase && botaoTexto(t('dlcs.ver'), t('dlcs.ver-qual', o.jogoBase.nome), `base ${o.id}`, () => pedir('abrir-base', { id: o.id })), botaoTirar(o)));
 
   const outras = organizar(todas.filter((o) => o.ativa && o.loja === 'outras' && !o.descartada && c.lojas.outras && !vencida(o)), { busca: filtro.busca });
   $('#outras').hidden = !outras.length || filtro.loja !== 'todas';
   $('#outras summary span').textContent = outras.length;
-  encher($('#outras ul'), outras, (o) => o.id, (o) => JSON.stringify([o, prazo(o)]), (o) => linha(o, [o.lugar, prazo(o)].filter(Boolean).join(', '),
-    botaoTexto('Ver página', `Ver página: ${o.titulo}`, `ver ${o.id}`, () => pedir('abrir', { id: o.id })), botaoTirar(o)));
+  encher($('#outras ul'), outras, (o) => o.id, (o) => JSON.stringify([o, prazo(o)]), (o) => linha(o, [nomeDaLoja(o), prazo(o)].filter(Boolean).join(', '),
+    botaoTexto(t('ver-pagina'), `${t('ver-pagina')}: ${o.titulo}`, `ver ${o.id}`, () => pedir('abrir', { id: o.id })), botaoTirar(o)));
 
   const fora = todas.filter((o) => o.ativa && o.descartada && !jaESua(o) && !vencida(o));
   $('#descartados').hidden = !fora.length;
   $('#descartados summary span').textContent = fora.length;
-  encher($('#descartados ul'), fora, (o) => o.id, (o) => o.titulo, (o) => linha(o, nomeDaLoja(o), botaoTexto('Trazer de volta', `Trazer de volta ${o.titulo}`, `volta ${o.id}`, () => pedir('descartar', { id: o.id, valor: false }))));
+  encher($('#descartados ul'), fora, (o) => o.id, (o) => o.titulo, (o) => linha(o, nomeDaLoja(o), botaoTexto(t('descartados.volta'), t('descartados.volta-qual', o.titulo), `volta ${o.id}`, () => pedir('descartar', { id: o.id, valor: false }))));
 
   // Rodapé fixo
   const semEntrar = geral.filter((o) => contas[o.loja] === false);
@@ -214,18 +213,18 @@ export function desenharOfertas(s, c) {
   const b = $('#resgatar');
   b.hidden = Boolean(rodada);
   b.disabled = !geral.length;
-  b.textContent = primeira ? 'Procurando…' : prontos ? `Resgatar ${jogos(prontos)}` : semEntrar.length ? 'Conferir login e resgatar' : lista.some(valeTentar) ? 'Nenhum jogo selecionado' : 'Nada para resgatar agora';
+  b.textContent = primeira ? t('botao.procurando') : prontos ? t('botao.resgatar', prontos) : semEntrar.length ? t('botao.conferir') : lista.some(valeTentar) ? t('botao.nenhum') : t('botao.nada');
   $('#progresso').hidden = !rodada;
   if (rodada) {
     $('#progresso progress').max = rodada.total || 1;
     $('#progresso progress').value = rodada.feitos;
-    $('#progresso strong').textContent = `Resgatando ${Math.min(rodada.feitos + 1, rodada.total)} de ${rodada.total}`;
-    $('#progresso span').textContent = rodada.manual ? 'Pode fechar o painel, eu continuo.' : 'Resgate automático';
+    $('#progresso strong').textContent = t('rodada.titulo', Math.min(rodada.feitos + 1, rodada.total), rodada.total);
+    $('#progresso span').textContent = t(rodada.manual ? 'rodada.manual' : 'rodada.auto');
   }
   $('#depois').textContent = rodada ? ''
-    : escondidos ? `Inclui ${plural(escondidos, 'selecionado', 'selecionados')} fora do filtro.`
-    : semEntrar.length && prontos ? `Pulo ${juntos([...new Set(semEntrar.map(nomeDaLoja))])} até você entrar.`
-    : c.auto ? 'Automático ligado: os próximos eu pego sozinho.' : 'Só resgato quando você clicar.';
+    : escondidos ? t('depois.escondidos', escondidos)
+    : semEntrar.length && prontos ? t('depois.pulo', juntos([...new Set(semEntrar.map(nomeDaLoja))]))
+    : t(c.auto ? 'depois.auto' : 'depois.manual');
 }
 
 export function prepararOfertas(refazer) {

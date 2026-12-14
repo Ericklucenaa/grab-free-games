@@ -1,4 +1,5 @@
 // Peças usadas por todas as telas.
+import { lingua, local, t, traduzir, usarIdioma } from '../idioma.js';
 import { CONFIG_PADRAO, NOME_LOJA } from '../regras.js';
 
 export const vista = { raiz: document }; // a raiz muda quando o painel fica preso na frente
@@ -18,6 +19,11 @@ export function completar(g = {}) {
 }
 export function vestir(c) {
   const html = vista.raiz.documentElement;
+  if (html.dataset.lingua !== usarIdioma(c.idioma, chrome.i18n.getUILanguage())) {
+    if (html.dataset.lingua) return location.reload(); // trocou o idioma com a página aberta
+    html.dataset.lingua = lingua;
+    traduzir(vista.raiz);
+  }
   html.dataset.tema = c.tema;
   html.toggleAttribute('data-compacto', c.compacto);
 }
@@ -50,7 +56,7 @@ export async function pedir(acao, dados) {
     if (r?.erro) throw new Error(r.erro);
     return true;
   } catch (e) {
-    if (!/context invalidated|channel closed|port closed/i.test(e.message)) recado(`Não deu certo: ${e.message}`, { erro: true });
+    if (!/context invalidated|channel closed|port closed/i.test(e.message)) recado(t('nao-deu', e.message), { erro: true });
     return false;
   }
 }
@@ -68,26 +74,26 @@ export function recado(texto, { erro = false, botao, fazer } = {}) {
 
 /* ---------- Texto ---------- */
 
-export const dinheiro = (v, moeda = 'BRL') => v.toLocaleString('pt-BR', { style: 'currency', currency: moeda });
+export const dinheiro = (v, moeda = 'BRL') => v.toLocaleString(local, { style: 'currency', currency: moeda });
 export const somas = (e) => Object.entries(e).sort().map(([m, v]) => dinheiro(v, m)).join(' + ');
-export const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-export const jogos = (n) => plural(n, 'jogo', 'jogos');
-export const juntos = (nomes) => new Intl.ListFormat('pt-BR').format(nomes);
-export const nomeDaLoja = (o) => NOME_LOJA[o.loja] ?? o.lugar;
+export const juntos = (nomes) => new Intl.ListFormat(local).format(nomes);
+export const nomeDaLoja = (o) => NOME_LOJA[o.loja] ?? o.lugar ?? t('outra-loja');
+export const tituloDe = (o) => (o.surpresa ? t('surpresa') : o.titulo);
 
-export function dia(t) {
-  const d = new Date(t);
+export function dia(x) {
+  const d = new Date(x);
   const meiaNoite = (x) => new Date(x).setHours(0, 0, 0, 0);
   const faltam = Math.round((meiaNoite(d) - meiaNoite(Date.now())) / 864e5);
-  if (faltam === 0) return 'hoje';
-  if (faltam === 1) return 'amanhã';
-  if (faltam === -1) return 'ontem';
-  if (faltam > 1 && faltam < 7) return d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '');
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: Math.abs(faltam) > 300 ? 'numeric' : undefined });
+  if (faltam === 0) return t('dia.hoje');
+  if (faltam === 1) return t('dia.amanha');
+  if (faltam === -1) return t('dia.ontem');
+  if (faltam > 1 && faltam < 7) return d.toLocaleDateString(local, { weekday: 'long' }).replace('-feira', '');
+  const year = Math.abs(faltam) > 300 ? 'numeric' : undefined;
+  return d.toLocaleDateString(local, lingua === 'pt' ? { day: '2-digit', month: '2-digit', year } : { day: 'numeric', month: 'short', year });
 }
-export const hora = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-export const quando = (t) => `${dia(t)}, ${hora(t)}`;
-export const dataInteira = (t) => new Date(t).toLocaleDateString('pt-BR');
+export const hora = (x) => new Date(x).toLocaleTimeString(local, { hour: lingua === 'pt' ? '2-digit' : 'numeric', minute: '2-digit' });
+export const quando = (x) => `${dia(x)}, ${hora(x)}`;
+export const dataInteira = (x) => new Date(x).toLocaleDateString(local, lingua === 'pt' ? undefined : { dateStyle: 'medium' });
 
 /* ---------- Peças ---------- */
 
@@ -107,7 +113,7 @@ export function imagem(o, desenho = 'controle') {
   i.onerror = () => i.replaceWith(semCapa());
   return i;
 }
-export const capa = (o, classe = 'capa') => linkDoJogo(o, { className: classe, tabIndex: -1, ariaHidden: 'true', title: 'Abrir a página do jogo' }, imagem(o));
+export const capa = (o, classe = 'capa') => linkDoJogo(o, { className: classe, tabIndex: -1, ariaHidden: 'true', title: t('abrir-jogo') }, imagem(o));
 
 export const vazio = (titulo, texto, ...acoes) => el('div', { className: 'vazio' }, el('h2', { textContent: titulo }), texto && el('p', { textContent: texto }), ...acoes);
 
@@ -133,7 +139,7 @@ export function filtros(no, lojas, atual, escolher) {
     el('button', { type: 'button', className: 'ficha', ariaPressed: String(l.id === atual), foco: `${no.id} ${l.id}`, onclick: () => escolher(l.id) }, l.nome, el('span', { textContent: l.n })));
 }
 export const porLoja = (ofertas, nomes) => [
-  { id: 'todas', nome: 'Todas', n: ofertas.length },
+  { id: 'todas', nome: t('todas'), n: ofertas.length },
   ...Object.entries(nomes).map(([id, nome]) => ({ id, nome, n: ofertas.filter((o) => o.loja === id).length })).filter((l) => l.n),
 ];
 export const CURTO = { epic: 'Epic', steam: 'Steam', gog: 'GOG', indiegala: 'IndieGala', amazon: 'Amazon' };

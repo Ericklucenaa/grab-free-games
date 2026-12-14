@@ -1,4 +1,5 @@
-import { lerGog } from '../regras.js';
+import { Falha } from '../idioma.js';
+import { NOME_LOJA, lerGog } from '../regras.js';
 
 // A GOG responde ao pedido de resgate com um texto curto em JSON.
 export const RESGATE_GOG = 'https://www.gog.com/giveaway/claim';
@@ -6,7 +7,7 @@ export const RESGATE_GOG = 'https://www.gog.com/giveaway/claim';
 // A promoção aparece na página inicial. Sem promoção, a lista vem vazia.
 export async function listarGog() {
   const r = await fetch('https://www.gog.com/en/', { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`A GOG respondeu com erro ${r.status}.`);
+  if (!r.ok) throw new Falha('erro.resposta', NOME_LOJA.gog, r.status);
   return lerGog(await r.text());
 }
 

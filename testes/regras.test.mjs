@@ -1,16 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { CONFIG_PADRAO, atualizarConfig, economia, enderecoEpicValido, faltaOJogo, juntar, lerAmazon, lerEpic, lerExtras, lerGog, lerIndieGala, lerSteamBusca, lerSteamDetalhe, lerSteamPrazo, organizar, paraCsv, passaNoFiltro, proximaBusca, quantoFalta, resgatarSozinho, semEntidades, sinalPrincipal, situacao } from '../extensao/regras.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import en from '../extensao/idiomas/en.js';
+import pt from '../extensao/idiomas/pt.js';
+import { local, t, usarIdioma } from '../extensao/idioma.js';
+import { CONFIG_PADRAO, COR_DA_SITUACAO, MOTIVOS, atualizarConfig, economia, enderecoEpicValido, faltaOJogo, juntar, lerAmazon, lerEpic, lerExtras, lerGog, lerIndieGala, lerSteamBusca, lerSteamDetalhe, lerSteamPrazo, organizar, paraCsv, passaNoFiltro, proximaBusca, quantoFalta, resgatarSozinho, semEntidades, sinalPrincipal, situacao } from '../extensao/regras.js';
 
 const ler = (n) => JSON.parse(readFileSync(new URL(`./dados/${n}`, import.meta.url)));
 const AGORA = Date.parse('2026-12-14T02:00:00Z');
+test.beforeEach(() => usarIdioma('pt', 'pt-BR'));
 
 test('Epic: separa o grátis de agora do próximo (dados reais)', () => {
   const { agoraGratis, emBreve } = lerEpic(ler('epic.json'), AGORA);
   assert.deepEqual(agoraGratis.map((o) => o.titulo), ['Skull and Bones Deluxe Edition']);
   assert.equal(agoraGratis[0].url, 'https://store.epicgames.com/en-US/p/skull-and-bones--deluxe-edition');
-  assert.equal(emBreve[0].titulo, 'Jogo surpresa');
+  assert.equal(emBreve[0].surpresa, true);
+  assert.equal(agoraGratis[0].moeda, 'BRL');
   assert.equal(emBreve[0].inicio, Date.parse('2026-12-17T16:00:00Z'));
 });
 
@@ -30,7 +35,7 @@ test('Steam: lê a busca e o pacote grátis (dados reais)', () => {
   const o = lerSteamDetalhe(itens[1], ler('steam-dlc.json'));
   assert.equal(o.pacote, 1949180);
   assert.equal(o.tipo, 'dlc');
-  assert.equal(o.precoCheio, 11.99);
+  assert.deepEqual([o.precoCheio, o.moeda], [11.99, 'BRL']);
   assert.deepEqual(o.jogoBase, { app: 2738170, nome: 'Edge of Memories' });
   assert.equal(lerSteamDetalhe(itens[1], null).pacote, null);
 });
@@ -153,6 +158,8 @@ test('situação de cada jogo', () => {
   assert.equal(situacao({ ...o, estado: 'atencao', motivo: 'tempo' }, {}, AGORA), 'falha');
   assert.equal(situacao({ ...o, estado: 'ja-tinha' }, {}, AGORA), 'possui');
   assert.deepEqual([35 * 60e3, 14 * 3600e3 + 20 * 60e3, 48 * 3600e3].map(quantoFalta), ['35 min', '14 h 20 min', '2 dias']);
+  usarIdioma('en');
+  assert.equal(quantoFalta(48 * 3600e3), '2 days');
 });
 
 test('busca, ordem, economia e planilha', () => {
@@ -166,4 +173,48 @@ test('busca, ordem, economia e planilha', () => {
   const csv = paraCsv([{ titulo: '=SOMA("a";1)', loja: 'gog', estado: 'resgatada', confirmacao: 'voce', por: 'manual', quando: null, url: 'https://x' }]);
   assert.ok(csv.startsWith('\ufeff"Jogo";'));
   assert.ok(csv.includes('"\'=SOMA(""a"";1)";"GOG";"Resgatado";"";"Marcado por você";"Manual"'));
+  usarIdioma('auto', 'en-US');
+  assert.ok(paraCsv([{ titulo: 'X', loja: 'gog', estado: 'resgatada', precoCheio: 9.5, moeda: 'EUR', url: 'https://x' }]).endsWith('"X","GOG","Claimed","","Old record","","9.50","EUR","https://x"'));
+});
+
+test('idioma: português só para quem usa português, ou o que a pessoa escolher', () => {
+  const com = (...a) => [usarIdioma(...a), local];
+  assert.deepEqual(com('auto', 'pt-BR'), ['pt', 'pt-BR']);
+  assert.deepEqual(com('auto', 'pt-PT'), ['pt', 'pt-PT']);
+  assert.deepEqual(com('auto', 'en-US'), ['en', 'en-US']);
+  assert.deepEqual(com('auto', 'de'), ['en', 'en-GB']);
+  assert.deepEqual(com('en', 'pt-BR'), ['en', 'en-GB']);
+  assert.deepEqual(com('pt', 'en-US'), ['pt', 'pt-BR']);
+  assert.deepEqual(com(undefined, 'ptx'), ['en', 'en-GB']);
+});
+
+test('os dois idiomas têm os mesmos textos, e tudo o que o código pede existe', () => {
+  assert.deepEqual(Object.keys(pt).sort(), Object.keys(en).sort());
+  for (const k of Object.keys(en)) {
+    assert.equal(typeof pt[k], typeof en[k], k);
+    if (typeof en[k] === 'function') assert.equal(pt[k].length, en[k].length, k);
+  }
+  const base = new URL('../extensao/', import.meta.url);
+  const arquivos = readdirSync(base, { recursive: true }).map((x) => x.replaceAll('\\', '/')).filter((x) => /\.(js|html)$/.test(x) && !x.startsWith('idiomas/'));
+  const fonte = arquivos.map((x) => readFileSync(new URL(x, base), 'utf8')).join('\n');
+  const pedidas = [...fonte.matchAll(/\bt\('([^']+)'/g), ...fonte.matchAll(/data-t(?:-[a-z-]+)?="([^"]+)"/g)].map((m) => m[1]);
+  for (const k of pedidas) assert.ok(k in en, `falta o texto ${k}`);
+  // O que sobra nos dicionários sem ninguém pedir
+  const familias = [...fonte.matchAll(/\bt\(`([\w.-]+)\$\{/g)].map((m) => m[1]);
+  const soltas = Object.keys(en).filter((k) => !fonte.includes(`'${k}'`) && !fonte.includes(`"${k}"`) && !familias.some((x) => k.startsWith(x)));
+  assert.deepEqual(soltas, []);
+  for (const m of MOTIVOS) assert.ok(`motivo.${m}` in en, m);
+  for (const s of Object.keys(COR_DA_SITUACAO)) assert.ok(`situacao.${s}` in en, s);
+  usarIdioma('en');
+  assert.equal(t('botao.resgatar', 1), 'Claim 1 game');
+});
+
+test('outros países: preço na moeda da loja, e ordem por valor aproximado', () => {
+  const j = structuredClone(ler('epic.json'));
+  const e = j.data.Catalog.searchStore.elements.find((x) => /Skull/.test(x.title));
+  Object.assign(e.price.totalPrice, { originalPrice: 4200, currencyCode: 'JPY', currencyInfo: { decimals: 0 } });
+  const o = lerEpic(j, AGORA).agoraGratis[0];
+  assert.deepEqual([o.precoCheio, o.moeda], [4200, 'JPY']);
+  const l = [{ titulo: 'iene', precoCheio: 3000, moeda: 'JPY' }, { titulo: 'euro', precoCheio: 30, moeda: 'EUR' }, { titulo: 'real', precoCheio: 50 }, { titulo: 'sem' }];
+  assert.deepEqual(organizar(l, { ordem: 'preco' }).map((x) => x.titulo), ['euro', 'iene', 'real', 'sem']);
 });

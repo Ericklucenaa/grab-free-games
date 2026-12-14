@@ -1,65 +1,72 @@
-# De Graça
+# GrabZero
 
-Extensão para Chrome que encontra os jogos pagos que ficaram de graça na Epic Games, na Steam, na GOG, na IndieGala e na Amazon (Prime) e resgata na conta logada no navegador. Outras lojas aparecem só com o link.
+**English** | [Português](README.pt-BR.md)
+
+A Chrome extension that finds paid games that became free on Epic Games, Steam, GOG, IndieGala and Amazon Prime, and claims them to the accounts you are signed in to. Offers from other stores are listed with a link.
 
 <p>
-  <img src="docs/ofertas.png" width="270" alt="Aba Ofertas com os jogos grátis, filtros por plataforma e seleção">
-  <img src="docs/biblioteca.png" width="270" alt="Aba Biblioteca com os jogos resgatados e o total economizado">
-  <img src="docs/claro.png" width="270" alt="Aba Ofertas no tema claro">
+  <img src="docs/deals.png" width="270" alt="Deals tab with the free games, store filters and selection">
+  <img src="docs/library.png" width="270" alt="Library tab with the claimed games and the total saved">
+  <img src="docs/light.png" width="270" alt="Deals tab in the light theme">
 </p>
 
-## Instalar
-1. Baixe o arquivo `.zip` em [Releases](https://github.com/Ericklucenaa/de-graca/releases/latest) e extraia numa pasta que você não vá apagar.
-2. Abra `chrome://extensions` e ligue o **Modo do desenvolvedor**.
-3. Clique em **Carregar sem compactação** e escolha a pasta `extensao`.
-4. Fixe o ícone na barra e clique nele: o painel abre numa janela própria. A apresentação pergunta quais plataformas usar, confere os logins e deixa escolher entre resgatar só quando você pedir ou no automático.
+## Install
+1. Download the `.zip` file from [Releases](https://github.com/Ericklucenaa/grabzero/releases/latest) and extract it to a folder you will not delete.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `extensao` folder.
+4. Pin the icon to the toolbar and click it. The panel opens in its own window. The introduction asks which stores to use, checks your sign-ins and lets you choose between claiming on demand or automatically.
 
-## Usar
-- **Ofertas:** filtre, busque e ordene; marque o que quer e clique em **Resgatar**. O **×** descarta um jogo (dá para trazer de volta). Desmarcado ou descartado nunca é resgatado, nem no automático. No fim vem um resumo, com **Tentar de novo** para o que falhou.
-- **DLCs:** as de jogos que você tem entram na lista. As de jogos que faltam aparecem à parte, com o nome do jogo principal e o link dele.
-- **Em breve:** próximas ofertas e lembretes. Só a Epic anuncia antes. O lembrete precisa do Chrome aberto.
-- **Biblioteca:** o que já foi resgatado, quanto você economizou e **Exportar** (planilha CSV). Separa o que a loja confirmou do que você marcou.
-- **Contas:** ligue e desligue plataformas, veja o login e use **Entrar** ou **Verificar**. Na Epic e na Amazon, verificar abre uma página por um instante.
-- **Configurações** (engrenagem, abre numa aba): resgate automático (pede autorização e pode ser limitado por plataforma), frequência, avisos, tema, modo compacto e **Copiar diagnóstico**, para quando algo não funcionar.
-- **Manter na frente** (alfinete): o painel fica por cima das outras janelas.
-- **Teclado:** setas trocam de aba e `/` vai para a busca.
+## Use
+- **Deals:** filter, search and sort, select what you want and click **Claim**. The **×** dismisses a game, and you can bring it back. Games you unselect or dismiss are never claimed, not even automatically. A summary at the end offers **Try again** for anything that failed.
+- **DLC:** DLC for games you own goes on the list. DLC for games you don't own is shown separately, with the name of the base game and a link to it.
+- **Upcoming:** announced offers and reminders. Only Epic announces ahead. Reminders need Chrome to be open.
+- **Library:** what was claimed, how much you saved and **Export** (CSV). It separates what the store confirmed from what you marked yourself.
+- **Accounts:** turn stores on and off, see whether you are signed in, and use **Sign in** or **Check**. For Epic and Amazon, checking opens a page for a moment.
+- **Settings** (the gear, in a browser tab): automatic claiming (asks for your authorization and can be limited by store), how often to search, notifications, language, theme, compact mode and **Copy diagnostics** for when something does not work.
+- **Keep on top** (the pin): the panel stays above your other windows.
+- **Keyboard:** arrow keys switch tabs and `/` goes to the search box.
 
-O total economizado soma só os preços que as lojas informam, cada moeda à parte.
+The total saved only adds up prices the stores provide, with each currency kept apart.
 
-Para atualizar, troque os arquivos da pasta pelos da versão nova e abra o painel. Se mudar o código, altere a versão no `manifest.json`: a extensão se recarrega ao abrir o painel ou na próxima busca.
+### Language and country
+The interface is in Portuguese when Chrome is in Portuguese and in English otherwise. You can change it in Settings. Offers and prices follow your country, which Steam detects from your account or connection.
 
-## Como funciona
-- **Steam:** lê as ofertas com 100% de desconto, envia o formulário "Adicionar à conta" do pacote grátis e confere na biblioteca.
-- **Epic:** lê a lista oficial de grátis, abre a página em segundo plano, clica em "Obter" e só confirma ("Add to library") com o preço em R$ 0,00. Esse clique aceita o contrato e declara maioridade. Jogo fora da região é ignorado.
-- **GOG:** lê a promoção na página inicial e pede o resgate. A GOG pode assinar a newsletter nesse pedido.
-- **IndieGala:** lê `freebies.indiegala.com` e faz na página do jogo o mesmo pedido do botão "Add to library".
-- **Amazon:** precisa de Prime. A consulta é feita de dentro da página do Luna, que abre por um instante em segundo plano a cada busca. Cada jogo tem um destino: app Amazon Games (direto), Epic (exige ligar as contas uma vez) ou um código para GOG e outras, que fica em Ofertas, no quadro **Falta ativar**.
-- **Página que só funciona à vista:** se a loja parar de responder em segundo plano, a página vai para uma janelinha e, se preciso, vem para a frente por um instante.
-- **Sem login:** a plataforma é pulada e um aviso no fim diz onde falta entrar. Depois de entrar pelo botão **Entrar**, os jogos pulados são resgatados.
-- **Extras:** o GamerPower mostra grátis da Epic fora da lista semanal e de outras lojas.
-- Captcha, idade, PIN e login ficam com você (contrato também, a menos que você ligue o aceite em Configurações): a página fica aberta e a extensão avisa.
-- Nenhum dado da sua conta sai do navegador: não há servidor, senha guardada nem rastreamento.
+GrabZero is developed and used in Brazil. Other countries are covered by tests with simulated stores and by reading the public offer lists, not by real claims. If something fails where you live, open an issue with the text from **Copy diagnostics**. It may include your account name, so check it first.
 
-- **Prazo e login da Steam:** o prazo vem da página do jogo. O login da Steam no navegador vence em 24 horas e só se renova quando uma página dela abre, então a extensão abre a loja escondida por alguns segundos, no máximo uma vez por dia.
+### Update
+Replace the files in the folder with the ones from the new version and open the panel. Your history and settings are kept. If you change the code, change the version in `manifest.json` too: the extension reloads itself when the panel opens or on the next search.
 
-## Antes de usar
-- Precisa do Chrome 120 ou mais novo, com as contas das lojas já logadas.
-- Algumas lojas restringem ferramentas automáticas nos termos de uso. Leia os da sua e use por sua conta.
-- Projeto independente, sem ligação com Epic Games, Valve, GOG, IndieGala ou Amazon.
+## How it works
+- **Steam:** reads the offers at 100% off, submits the "Add to Account" form of the free package and checks your library.
+- **Epic:** reads the official list of free games, opens the page in the background, clicks "Get" and only confirms ("Add to library") when the price is zero. That click accepts the game's agreement and states that you are over 18. Games not offered in your region are ignored.
+- **GOG:** reads the giveaway on the home page and requests it. GOG may subscribe you to its newsletter in that request.
+- **IndieGala:** reads `freebies.indiegala.com` and, on the game page, makes the same request as the "Add to library" button.
+- **Amazon:** needs Prime. The list is read from inside the Luna page, which opens in the background for a moment on each search. Each game has a destination: the Amazon Games app (direct), Epic (you link the accounts once), or a code for GOG and others, which stays in Deals under **Waiting for activation**.
+- **Pages that only work when visible:** if the store stops answering in the background, the page moves to a small window and, if needed, comes to the front for a moment.
+- **Signed out:** the store is skipped and a notification at the end says where you need to sign in. After you sign in with the **Sign in** button, the skipped games are claimed.
+- **Extras:** GamerPower lists Epic freebies outside the weekly list and offers from other stores.
+- Captcha, age checks, PIN and sign-in are up to you (and agreements, unless you turn on accepting them in Settings). The page stays open and the extension lets you know.
+- **Steam deadline and sign-in:** the deadline comes from the game page. Steam's browser sign-in expires after 24 hours and is only renewed when one of its pages opens, so the extension opens the store in a hidden tab for a few seconds, at most once a day.
+- None of your account data leaves the browser. There is no server, no stored password and no tracking.
 
-## Se uma loja mudar o site
-Os textos e seletores ficam em `extensao/lojas/`, na função `passo…` de cada loja.
+## Before you use it
+- It needs Chrome 120 or newer, signed in to your store accounts.
+- Some stores restrict automated tools in their terms of use. Read yours and use this at your own risk.
+- This is an independent project, not affiliated with Epic Games, Valve, GOG, IndieGala or Amazon.
 
-## Testes
+## If a store changes its site
+Page texts and selectors are in `extensao/lojas/`, in the `passo…` function of each store. Interface texts are in `extensao/idiomas/`, one file per language. The code and its comments are in Portuguese.
+
+## Tests
     node --test testes/regras.test.mjs
-    python testes/ponta_a_ponta.py     # lojas falsas, não usa conta nenhuma
-    python testes/escondida.py         # abas escondidas de verdade (o Playwright não simula isso)
-    python testes/popup.py             # janela do painel
-    python testes/capturas.py pasta    # capturas do painel
+    python testes/ponta_a_ponta.py       # simulated stores, no real account
+    python testes/escondida.py           # tabs that are really hidden (Playwright does not simulate this)
+    python testes/popup.py               # the panel window
+    python testes/capturas.py folder en  # panel screenshots (en or pt)
 
-Os testes em Python usam o Playwright com o Chromium dele e, nas lojas falsas, o `openssl`.
+The Python tests use Playwright with its own Chromium and, for the simulated stores, `openssl`.
 
-## Apoiar
-Se a extensão te ajudou, dá para [pagar um café](https://buymeacoffee.com/ShiftF13).
+## Support
+If GrabZero helped you, you can [buy me a coffee](https://buymeacoffee.com/ShiftF13).
 
-A fonte Archivo é distribuída sob a SIL Open Font License 1.1 (`extensao/fontes/OFL.txt`).
+The Archivo typeface is distributed under the SIL Open Font License 1.1 (`extensao/fontes/OFL.txt`).
