@@ -322,6 +322,10 @@ export const vencida = (o, agora = Date.now()) => Boolean(o.fim && o.fim <= agor
 // A loja não vende o jogo aqui: some da lista e não é tentado de novo.
 export const foraDaRegiao = (o) => o.estado === 'atencao' && (o.motivo === 'regiao' || o.motivo === 'indisponivel');
 
+// Resultados que não são falha: o jogo não serve para esta conta agora. O resumo não avisa deles.
+export const SEM_AVISO = new Set(['regiao', 'indisponivel', 'precisa-base', 'acabou']);
+export const semAviso = (o) => Boolean(o && o.estado === 'atencao' && SEM_AVISO.has(o.motivo));
+
 // DLC grátis de um jogo que a pessoa ainda não tem: não dá para resgatar, mas vale mostrar.
 export const faltaOJogo = (o, config, agora = Date.now()) =>
   Boolean(o.ativa && o.tipo === 'dlc' && o.motivo === 'precisa-base' && config.dlc && config.lojas[o.loja] && !o.descartada && !jaESua(o) && !vencida(o, agora));

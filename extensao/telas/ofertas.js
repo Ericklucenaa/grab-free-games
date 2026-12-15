@@ -1,7 +1,7 @@
 import { t, textoDoErro } from '../idioma.js';
 import {
   COR_DA_SITUACAO, ENTREGA, NOME_LOJA, PLATAFORMAS,
-  economia, escolhida, expirando, faltaOJogo, foraDaRegiao, jaESua, organizar, passaNoFiltro, quantoFalta, situacao, valeTentar, vencida,
+  economia, escolhida, expirando, faltaOJogo, foraDaRegiao, jaESua, organizar, passaNoFiltro, quantoFalta, semAviso, situacao, valeTentar, vencida,
 } from '../regras.js';
 import {
   $, CURTO, botaoCheio, botaoSuave, botaoTexto, capa, dia, dinheiro, el, encher, filtros, hora, icone, juntos, linkDoJogo,
@@ -74,24 +74,55 @@ const linha = (o, detalhe, ...acao) =>
 const faixa = (cor, titulo, texto, botoes, fechar) => el('div', { className: `faixa ${cor}` },
   el('div', {}, el('strong', { textContent: titulo }), texto && el('p', { textContent: texto }), botoes.length > 0 && el('div', { className: 'acoes' }, ...botoes)), fechar);
 
+// O que o resumo ainda tem a dizer. Fora da região e afins não contam como falha
+// (resumos antigos podem tê-los na lista de falhas).
+function oQueFicou(s) {
+  const r = s.resumo;
+  const vivos = (ids) => ids.filter((id) => s.ofertas[id] && !semAviso(s.ofertas[id]));
+  return { ganhos: r.ganhos, jaTinha: r.jaTinha, atencao: vivos(r.atencao), falhas: vivos(r.falhas), fora: Object.values(r.pulados ?? {}).reduce((a, b) => a + b, 0) };
+}
+const temAlgo = (f) => f.ganhos.length || f.jaTinha.length || f.atencao.length || f.falhas.length || f.fora;
+
+// Uma linha por jogo que não entrou: a situação, o porquê, e o que fazer agora.
+function linhaDoProblema(o, falhou) {
+  const resolvido = jaESua(o);
+  const tentar = falhou && valeTentar(o) && !resolvido;
+  const st = resolvido ? 'resgatado' : falhou ? 'falha' : 'acao';
+  const acoes = resolvido ? [] : [
+    tentar && botaoSuave(t('tentar-de-novo'), `${t('tentar-de-novo')}: ${o.titulo}`, `resumo-denovo ${o.id}`, () => pedir('resgatar', { id: o.id })),
+    (tentar ? botaoTexto : botaoSuave)(t('abrir-pagina'), `${t('abrir-pagina')}: ${o.titulo}`, `resumo-abrir ${o.id}`, () => pedir('abrir', { id: o.id })),
+  ].filter(Boolean);
+  return el('li', {}, capa(o, 'mini'),
+    el('div', {},
+      el('strong', {}, linkDoJogo(o, { textContent: o.titulo, foco: `resumo-linha ${o.id}` })),
+      el('p', { className: `situacao ${COR_DA_SITUACAO[st]}` }, el('strong', { textContent: t(`situacao.${st}`) }), el('span', { textContent: nomeDaLoja(o) })),
+      !resolvido && el('p', { className: 'porque', textContent: motivo(o) }),
+      acoes.length > 0 && el('div', { className: 'pilha' }, ...acoes)));
+}
+
 function resumo(s) {
   const r = s.resumo;
+  const f = oQueFicou(s);
   const nomes = (ids) => ids.map((id) => s.ofertas[id]?.titulo).filter(Boolean).join(', ');
-  const fora = Object.values(r.pulados).reduce((a, b) => a + b, 0);
-  const ganhou = r.ganhos.length;
+  const ganhou = f.ganhos.length;
+  // Quem falhou ou espera por você aparece na lista abaixo, com o motivo; o texto não repete.
   const partes = [
-    ganhou && `${nomes(r.ganhos)}.`,
-    r.jaTinha.length && t('resumo.ja-tinha', r.jaTinha.length, nomes(r.jaTinha)),
-    r.atencao.length && t('resumo.atencao', r.atencao.length, nomes(r.atencao)),
-    r.falhas.length && t('resumo.falhas', r.falhas.length, nomes(r.falhas)),
-    fora && t('resumo.fora', fora),
+    ganhou && `${nomes(f.ganhos)}.`,
+    f.jaTinha.length && t('resumo.ja-tinha', f.jaTinha.length, nomes(f.jaTinha)),
+    f.fora && t('resumo.fora', f.fora),
   ].filter(Boolean);
-  const tentar = r.falhas.filter((id) => s.ofertas[id] && !jaESua(s.ofertas[id]) && valeTentar(s.ofertas[id]));
-  return faixa(ganhou ? 'verde' : r.falhas.length || fora ? 'vermelho' : 'cinza',
-    `${ganhou ? t('resumo.ganhou', ganhou) : t('resumo.nenhum')}${r.manual ? '' : t('resumo.automatico')}`,
-    partes.join(' '),
-    tentar.length ? [botaoSuave(t('tentar-de-novo'), t('resumo.tentar'), 'resumo-denovo', () => pedir('tentar-falhas'))] : [],
+  const problemas = [...f.falhas.map((id) => [s.ofertas[id], true]), ...f.atencao.map((id) => [s.ofertas[id], false])];
+  const tentar = f.falhas.filter((id) => !jaESua(s.ofertas[id]) && valeTentar(s.ofertas[id]));
+  const cor = ganhou ? 'verde' : f.falhas.length || f.fora ? 'vermelho' : f.atencao.length ? 'laranja' : 'cinza';
+  const titulo = ganhou ? t('resumo.ganhou', ganhou)
+    : f.falhas.length ? t('resumo.falhas-titulo', f.falhas.length)
+    : f.atencao.length ? t('resumo.atencao-titulo', f.atencao.length)
+    : t('resumo.nenhum');
+  const caixa = faixa(cor, `${titulo}${r.manual ? '' : t('resumo.automatico')}`, partes.join(' '),
+    tentar.length > 1 ? [botaoSuave(t('tentar-de-novo'), t('resumo.tentar'), 'resumo-denovo', () => pedir('tentar-falhas'))] : [],
     el('button', { type: 'button', className: 'icone', title: t('resumo.fechar'), ariaLabel: t('resumo.fechar'), foco: 'resumo-x', onclick: () => pedir('dispensar-resumo') }, icone('x')));
+  if (problemas.length) caixa.firstChild.append(el('ul', { className: 'linhas problemas' }, ...problemas.map(([o, falhou]) => linhaDoProblema(o, falhou))));
+  return caixa;
 }
 
 async function copiarEAbrir(o) {
@@ -107,7 +138,10 @@ const paraAtivar = (ofertas) => el('section', { className: 'faixa laranja codigo
 
 function faixas(s, c, lista) {
   const r = []; // [chave, o que muda o desenho, desenho]
-  if (s.resumo && !s.rodada) r.push(['resumo', [s.resumo, s.resumo.falhas.map((id) => s.ofertas[id]?.estado)], () => resumo(s)]);
+  if (s.resumo && !s.rodada && temAlgo(oQueFicou(s))) {
+    const ids = [...s.resumo.falhas, ...s.resumo.atencao];
+    r.push(['resumo', [s.resumo, ids.map((id) => [s.ofertas[id]?.estado, s.ofertas[id]?.motivo])], () => resumo(s)]);
+  }
   const codigos = Object.values(s.ofertas ?? {}).filter((o) => o.codigo);
   if (codigos.length) r.push(['ativar', codigos, () => paraAtivar(codigos)]);
   const deFora = lista.filter((o) => s.contas?.[o.loja] === false && escolhida(o));
@@ -181,9 +215,14 @@ export function desenharOfertas(s, c) {
   const notas = [];
   const ocultas = todas.filter((o) => o.ativa && !jaESua(o) && !o.descartada && !vencida(o) && c.lojas[o.loja] && !passaNoFiltro(o, c) && !foraDaRegiao(o) && !faltaOJogo(o, c));
   if (ocultas.length) notas.push(t('notas.escondidas', ocultas.length));
-  const semRegiao = todas.filter((o) => o.ativa && foraDaRegiao(o) && !vencida(o)).length;
-  if (semRegiao) notas.push(t('notas.regiao', semRegiao));
   $('#notas').textContent = notas.join(' ');
+
+  // Fora da região: não pede nada, mas dá para ver quais foram, por quê, e abrir a página
+  const semRegiao = organizar(todas.filter((o) => o.ativa && foraDaRegiao(o) && !o.descartada && !vencida(o)), { busca: filtro.busca });
+  $('#regiao').hidden = !semRegiao.length || !['todas', ...new Set(semRegiao.map((o) => o.loja))].includes(filtro.loja);
+  $('#regiao summary').textContent = t('notas.regiao', semRegiao.length);
+  encher($('#regiao ul'), semRegiao, (o) => o.id, (o) => JSON.stringify([o.titulo, o.motivo, o.loja]), (o) => linha(o, [nomeDaLoja(o), motivo(o)],
+    botaoTexto(t('ver-pagina'), `${t('ver-pagina')}: ${o.titulo}`, `regiao ${o.id}`, () => pedir('abrir', { id: o.id })), botaoTirar(o)));
 
   // DLC grátis de jogo que falta: aparece com o nome do jogo e o caminho até ele
   const semJogo = organizar(todas.filter((o) => faltaOJogo(o, c)), { busca: filtro.busca });

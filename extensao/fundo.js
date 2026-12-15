@@ -7,7 +7,7 @@ import { RESGATE_GOG, listarGog, passoGog } from './lojas/gog.js';
 import { listarIndieGala, passoIndieGala } from './lojas/indiegala.js';
 import { contaSteam, listarSteam, paisNaSteam, passoSteam } from './lojas/steam.js';
 import {
-  CONFIG_PADRAO, ENTREGA, ESPERA_PESSOA, MOTIVOS, NOME_LOJA, VITRINE,
+  CONFIG_PADRAO, ENTREGA, ESPERA_PESSOA, MOTIVOS, NOME_LOJA, SEM_AVISO, VITRINE,
   atualizarConfig, escolhida, expirando, jaESua, juntar, passaNoFiltro, porPrioridade, proximaBusca, resgatarSozinho, sinalPrincipal, valeTentar, vencida,
 } from './regras.js';
 
@@ -291,7 +291,7 @@ async function resgatarLista(pedidos, manual = false) {
   const porLoja = Map.groupBy(ids, (id) => ofertas[id].loja);
   const ganhos = [];
   const pulados = {};
-  const r = { quando: Date.now(), manual, ganhos: [], jaTinha: [], atencao: [], falhas: [] };
+  const r = { quando: Date.now(), manual, ganhos: [], jaTinha: [], atencao: [], falhas: [], ignorados: [] };
   const tirarDaFila = (quais) => mudar((s) => s.rodada && { rodada: { ...s.rodada, fila: s.rodada.fila.filter((x) => !quais.includes(x)) } });
   const contarFeitos = (n) => mudar((s) => s.rodada && { rodada: { ...s.rodada, feitos: s.rodada.feitos + n } });
   const largar = async (quais) => { await tirarDaFila(quais); await contarFeitos(quais.length); };
@@ -335,7 +335,7 @@ async function resgatarLista(pedidos, manual = false) {
           break;
         }
         if (sinal === 'concluido') ganhos.push(o);
-        (sinal === 'concluido' ? r.ganhos : sinal === 'ja-tem' ? r.jaTinha : sinal === 'vincular' || ESPERA_PESSOA.has(sinal) ? r.atencao : sinal === 'cancelado' ? [] : r.falhas).push(id);
+        (sinal === 'concluido' ? r.ganhos : sinal === 'ja-tem' ? r.jaTinha : sinal === 'vincular' || ESPERA_PESSOA.has(sinal) ? r.atencao : SEM_AVISO.has(sinal) ? r.ignorados : sinal === 'cancelado' ? [] : r.falhas).push(id);
         if (sinal === 'vincular') {
           semVinculo.add(o.entrega);
           await avisarVinculo(o, manual);
@@ -349,7 +349,10 @@ async function resgatarLista(pedidos, manual = false) {
       for (const l of porLoja.keys()) delete resto[l];
       // Enquanto a fila andava, a pessoa pode ter resolvido o que estava esperando por ela.
       const resolvidos = r.atencao.filter((id) => s.ofertas[id]?.estado === 'resgatada');
-      const resumo = ids.length ? { ...r, pulados, ganhos: [...r.ganhos, ...resolvidos], atencao: r.atencao.filter((id) => !resolvidos.includes(id)) } : s.resumo;
+      const novo = { ...r, pulados, ganhos: [...r.ganhos, ...resolvidos], atencao: r.atencao.filter((id) => !resolvidos.includes(id)) };
+      // Só fora da região, DLC sem o jogo ou oferta encerrada: não há nada a contar.
+      const temNovidade = novo.ganhos.length || novo.jaTinha.length || novo.atencao.length || novo.falhas.length || Object.keys(pulados).length;
+      const resumo = !ids.length ? s.resumo : temNovidade ? novo : null;
       return { rodada: null, pulados: { ...resto, ...pulados }, resumo };
     });
   }

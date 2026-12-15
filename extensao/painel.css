@@ -206,6 +206,13 @@ summary span { color: var(--apoio); font-weight: 400; margin-left: 4px; }
 .pilha { display: flex; align-items: center; }
 .codigos { align-items: stretch; }
 .codigos .linhas li { grid-template-columns: 64px 1fr auto; padding: 10px 0 0; }
+.faixa .problemas { margin-top: 10px; }
+.faixa .problemas li { grid-template-columns: 76px minmax(0, 1fr); align-items: start; padding: 12px 0 2px; border-top: 1px solid var(--risco); }
+.faixa .problemas .situacao { margin-top: 2px; display: flex; gap: 8px; font-size: 13px; }
+.faixa .problemas .situacao span { color: var(--apoio); }
+.faixa .problemas .porque { margin-top: 2px; color: var(--texto); }
+.faixa .problemas .pilha { gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+#regiao summary { font-weight: 400; color: var(--apoio); }
 .codigos .mini { width: 64px; }
 .codigos .linhas li > div > span { user-select: all; overflow-wrap: anywhere; }
 .codigos .pilha { flex-direction: column; }
