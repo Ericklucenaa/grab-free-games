@@ -1,6 +1,56 @@
 import { local, t } from '../idioma.js';
-import { NOME_LOJA, PLATAFORMAS } from '../regras.js';
+import { NOME_LOJA, PLATAFORMAS, versaoMaisNova } from '../regras.js';
 import { $, dataInteira, el, pedir, recado } from './base.js';
+
+// Onde saem as versões novas. A API do GitHub aceita pedidos de qualquer página, sem permissão extra.
+const ULTIMA_VERSAO = 'https://api.github.com/repos/Ericklucenaa/grab-free-games/releases/latest';
+const VERSOES = 'https://github.com/Ericklucenaa/grab-free-games/releases';
+// Se a API recusar (limite de 60 consultas por hora por rede), lê a versão do manifest publicado.
+const MANIFEST_PUBLICADO = 'https://raw.githubusercontent.com/Ericklucenaa/grab-free-games/main/extensao/manifest.json';
+let atualizacao = { estado: 'parado' }; // parado, verificando, em-dia, nova, erro
+
+async function ultimaPublicada() {
+  const pedir = (url, accept) => fetch(url, { cache: 'no-store', headers: accept ? { Accept: accept } : {}, signal: AbortSignal.timeout(15000) })
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+  try {
+    const { tag_name: tag, html_url: pagina } = await pedir(ULTIMA_VERSAO, 'application/vnd.github+json');
+    return { versao: String(tag ?? '').replace(/^v/i, ''), pagina };
+  } catch {
+    const { version } = await pedir(MANIFEST_PUBLICADO);
+    return { versao: String(version ?? ''), pagina: VERSOES };
+  }
+}
+
+async function verificarAtualizacao() {
+  atualizacao = { estado: 'verificando' };
+  mostrarAtualizacao();
+  const instalada = chrome.runtime.getManifest().version;
+  try {
+    const { versao, pagina } = await ultimaPublicada();
+    atualizacao = versaoMaisNova(versao, instalada)
+      ? { estado: 'nova', versao, pagina: /^https:\/\/github\.com\//.test(pagina ?? '') ? pagina : VERSOES }
+      : { estado: 'em-dia', versao: instalada };
+  } catch {
+    atualizacao = { estado: 'erro' };
+  }
+  mostrarAtualizacao();
+}
+
+function mostrarAtualizacao() {
+  const { estado, versao, pagina } = atualizacao;
+  const texto = { parado: t('cfg.atualizar-texto'), verificando: t('cfg.verificando'), 'em-dia': t('cfg.em-dia', versao), nova: t('cfg.tem-nova', versao), erro: t('cfg.sem-resposta') }[estado];
+  const linha = $('#atualizacao-estado');
+  linha.textContent = texto;
+  linha.className = estado === 'nova' ? 'nova' : estado === 'erro' ? 'erro' : '';
+  const botao = $('#verificar');
+  botao.disabled = estado === 'verificando';
+  botao.textContent = estado === 'verificando' ? t('cfg.verificando') : t('cfg.verificar');
+  botao.hidden = estado === 'nova';
+  const baixar = $('#baixar-nova');
+  baixar.hidden = estado !== 'nova';
+  baixar.textContent = t('cfg.baixar');
+  if (estado === 'nova') baixar.href = pagina;
+}
 
 const SIMPLES = ['avisos', 'avisarNovas', 'avisarExpirando', 'avisarResgates', 'compacto', 'dlc', 'aceitarTermos'];
 
@@ -61,6 +111,7 @@ export function prepararConfig() {
     await navigator.clipboard.writeText(texto).then(() => recado(t('cfg.copiado')), () => recado(t('cfg.sem-copia'), { erro: true }));
   };
   $('#versao').textContent = t('cfg.versao', chrome.runtime.getManifest().version);
+  $('#verificar').onclick = verificarAtualizacao;
 }
 
 export function desenharConfig(s, c) {
@@ -78,5 +129,6 @@ export function desenharConfig(s, c) {
     f[`auto-${l}`].checked = c.auto && c.lojas[l] && c.autoLojas[l] !== false;
     f[`auto-${l}`].disabled = !c.auto || !c.lojas[l];
   }
+  mostrarAtualizacao(); // refaz o texto depois de trocar o idioma
   $('#quando-autorizou').textContent = c.auto && c.autorizado ? t('cfg.autorizado', dataInteira(c.autorizado)) : t('cfg.desligado');
 }

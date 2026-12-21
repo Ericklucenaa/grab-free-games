@@ -5,6 +5,8 @@ import en from '../extensao/idiomas/en.js';
 import es from '../extensao/idiomas/es.js';
 import pt from '../extensao/idiomas/pt.js';
 import { local, t, usarIdioma } from '../extensao/idioma.js';
+import { passoGog } from '../extensao/lojas/gog.js';
+import { versaoMaisNova, vencida } from '../extensao/regras.js';
 import { CONFIG_PADRAO, COR_DA_SITUACAO, MOTIVOS, atualizarConfig, economia, enderecoEpicValido, faltaOJogo, juntar, lerAmazon, lerEpic, lerExtras, lerGog, lerIndieGala, lerSteamBusca, lerSteamDetalhe, lerSteamPrazo, organizar, paraCsv, passaNoFiltro, proximaBusca, quantoFalta, resgatarSozinho, semEntidades, sinalPrincipal, situacao } from '../extensao/regras.js';
 
 const ler = (n) => JSON.parse(readFileSync(new URL(`./dados/${n}`, import.meta.url)));
@@ -223,4 +225,43 @@ test('outros países: preço na moeda da loja, e ordem por valor aproximado', ()
   assert.deepEqual([o.precoCheio, o.moeda], [4200, 'JPY']);
   const l = [{ titulo: 'iene', precoCheio: 3000, moeda: 'JPY' }, { titulo: 'euro', precoCheio: 30, moeda: 'EUR' }, { titulo: 'real', precoCheio: 50 }, { titulo: 'sem' }];
   assert.deepEqual(organizar(l, { ordem: 'preco' }).map((x) => x.titulo), ['euro', 'iene', 'real', 'sem']);
+});
+
+test('versão publicada mais nova que a instalada', () => {
+  assert.equal(versaoMaisNova('v2.3.0', '2.2.1'), true);
+  assert.equal(versaoMaisNova('2.2.10', '2.2.9'), true);
+  assert.equal(versaoMaisNova('2.2.1', '2.2.1'), false);
+  assert.equal(versaoMaisNova('2.2', '2.2.1'), false);
+  assert.equal(versaoMaisNova('v1.0.0', '2.2.1'), false);
+  assert.equal(versaoMaisNova('beta', '2.2.1'), false);
+});
+
+test('GOG: lê a resposta do pedido, não a tela', async () => {
+  const casos = [
+    [200, '{}', 'concluido'],
+    [200, '{"message":"Giveaway has ended"}', 'acabou'],
+    [200, '{"message":"Already claimed"}', 'ja-tem'],
+    [401, '{"message":"Unauthorized"}', 'sem-login'],
+    [500, 'erro estranho', 'nao-confirmado'],
+  ];
+  globalThis.document = { readyState: 'complete' };
+  const fetchOriginal = globalThis.fetch;
+  try {
+    for (const [status, corpo, esperado] of casos) {
+      globalThis.__resgateGog = null;
+      let pedidos = 0;
+      globalThis.fetch = async () => { pedidos++; return { status, ok: status < 400, text: async () => corpo }; };
+      assert.equal(passoGog('https://www.gog.com/giveaway/claim'), 'abriu-pedido');
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(passoGog('https://www.gog.com/giveaway/claim'), esperado, corpo);
+      assert.equal(pedidos, 1, 'o pedido sai uma vez só');
+    }
+  } finally {
+    delete globalThis.document; delete globalThis.__resgateGog; globalThis.fetch = fetchOriginal;
+  }
+});
+
+test('oferta que a loja disse ter acabado sai da lista', () => {
+  assert.equal(vencida({ estado: 'atencao', motivo: 'acabou', fim: Date.now() + 86400e3 }), true);
+  assert.equal(vencida({ estado: 'nova', fim: Date.now() + 86400e3 }), false);
 });

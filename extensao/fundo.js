@@ -3,7 +3,7 @@ import { codigoAmazon, consultarAmazon, lerNaAba, passoAmazon } from './lojas/am
 import { PAGINA_LOGIN, TEM_LOGIN, entrouNaEpic, loginNaEpic } from './lojas/contas.js';
 import { listarEpic, passoEpic, retrato } from './lojas/epic.js';
 import { listarExtras } from './lojas/extras.js';
-import { RESGATE_GOG, listarGog, passoGog } from './lojas/gog.js';
+import { PAGINA_GOG, RESGATE_GOG, listarGog, passoGog } from './lojas/gog.js';
 import { listarIndieGala, passoIndieGala } from './lojas/indiegala.js';
 import { contaSteam, listarSteam, paisNaSteam, passoSteam } from './lojas/steam.js';
 import {
@@ -421,7 +421,7 @@ const RESGATES = {
   steam: resgatarSteam,
   indiegala: (o, controle) => conduzir(o, controle, { func: passoIndieGala, args: [o.produto, o.slug] }),
   amazon: resgatarAmazon,
-  gog: (o, controle) => conduzir({ ...o, url: RESGATE_GOG }, controle, { func: passoGog }),
+  gog: (o, controle) => conduzir({ ...o, url: PAGINA_GOG }, controle, { func: passoGog, args: [RESGATE_GOG] }),
   epic: async (o, controle) => conduzir(o, controle, { quadros: true, func: passoEpic, args: [(await ler()).config.aceitarTermos] }),
 };
 

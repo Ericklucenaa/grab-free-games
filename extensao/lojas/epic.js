@@ -126,6 +126,7 @@ export function retrato() {
     logado: document.querySelector('egs-navigation')?.getAttribute('isloggedin') ?? null,
     botoes: [...document.querySelectorAll('button')].slice(0, 60).map((b) => `${curto(b.innerText)}${b.dataset.testid ? ` #${b.dataset.testid}` : ''}${b.disabled ? ' (desativado)' : ''}`).filter(Boolean).slice(0, 25),
     total: (texto.match(/(?:^|\n)[^\n]*total[^\n]*(?:\n+[^\n]*){0,2}/gi) ?? []).slice(0, 4).map(curto),
+    resposta: globalThis.__resgateGog?.resposta ?? null, // a GOG guarda o que respondeu ao pedido
     quadros: [...document.querySelectorAll('iframe')].map((f) => { try { const u = new URL(f.src); return u.host + u.pathname; } catch { return 'vazio'; } }).slice(0, 10),
   };
 }

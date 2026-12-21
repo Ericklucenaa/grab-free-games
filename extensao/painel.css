@@ -265,6 +265,9 @@ legend { padding: 0 0 8px; font-size: 15px; font-weight: 600; }
 .chave, .campo { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 48px; padding: 10px 0; }
 .chave > span, .campo > span { font-weight: 500; min-width: 0; }
 .campo > #pais { flex: none; max-width: 45%; text-align: right; }
+.campo > .acoes-linha { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; max-width: 60%; }
+#atualizacao-estado.nova { color: var(--verde); }
+#atualizacao-estado.erro { color: var(--vermelho); }
 .grupo small { display: block; font-size: 13px; font-weight: 400; color: var(--apoio); }
 .grupo select, .grupo .opcoes { background-color: var(--toque); border-color: transparent; flex: none; }
 .plataforma > * + * { margin-left: 16px; }

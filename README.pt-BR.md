@@ -34,7 +34,7 @@ A interface existe em inglês, português e espanhol. Ela começa no idioma do C
 O Grab Free Games é desenvolvido e usado no Brasil. Os outros países foram cobertos por testes com lojas simuladas e pela leitura das listas públicas de ofertas, não por resgates de verdade.
 
 ### Atualizar
-Troque os arquivos da pasta pelos da versão nova e abra o painel. Histórico e configurações continuam. Se mudar o código, altere a versão no `manifest.json`: a extensão se recarrega ao abrir o painel ou na próxima busca.
+Para saber se saiu versão nova, abra Configurações, Sobre, e clique em **Verificar atualizações**. Troque os arquivos da pasta pelos da versão nova e abra o painel. Histórico e configurações continuam. Se mudar o código, altere a versão no `manifest.json`: a extensão se recarrega ao abrir o painel ou na próxima busca.
 
 ## Como funciona
 - **Steam:** lê as ofertas com 100% de desconto, envia o formulário "Adicionar à conta" do pacote grátis e confere na biblioteca.

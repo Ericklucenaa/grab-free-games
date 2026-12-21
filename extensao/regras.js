@@ -317,7 +317,8 @@ export function lerExtras(lista, agora = Date.now()) {
 export const jaESua = (o) => o.estado === 'resgatada' || o.estado === 'ja-tinha';
 // O que a pessoa desmarcou ou descartou nunca é resgatado, nem no automático.
 export const escolhida = (o) => o.marcada !== false && !o.descartada;
-export const vencida = (o, agora = Date.now()) => Boolean(o.fim && o.fim <= agora);
+// Passou do prazo, ou a loja respondeu que a promoção acabou antes da data anunciada.
+export const vencida = (o, agora = Date.now()) => Boolean((o.fim && o.fim <= agora) || (o.estado === 'atencao' && o.motivo === 'acabou'));
 
 // A loja não vende o jogo aqui: some da lista e não é tentado de novo.
 export const foraDaRegiao = (o) => o.estado === 'atencao' && (o.motivo === 'regiao' || o.motivo === 'indisponivel');
@@ -465,4 +466,18 @@ export function paraCsv(ofertas) {
     t(`origem.${origem(o)}`), { auto, manual }[o.por] ?? '', o.precoCheio ? o.precoCheio.toFixed(2).replace('.', decimal) : '', o.precoCheio ? o.moeda ?? 'BRL' : '', o.url,
   ]);
   return '\ufeff' + [colunas, ...linhas].map((l) => l.map(campo).join(separador)).join('\r\n');
+}
+
+/* ---------- Atualizações ---------- */
+
+// "v2.3.0" é mais nova que "2.2.1"? Compara número a número; texto estranho não conta como nova.
+export function versaoMaisNova(publicada, instalada) {
+  const partes = (v) => String(v ?? '').trim().replace(/^v/i, '').split('.').map((x) => (/^\d+$/.test(x) ? Number(x) : NaN));
+  const a = partes(publicada);
+  const b = partes(instalada);
+  if (a.some(Number.isNaN) || b.some(Number.isNaN)) return false;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  }
+  return false;
 }

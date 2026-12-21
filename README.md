@@ -34,7 +34,7 @@ The interface is available in English, Portuguese and Spanish. It starts in Chro
 Grab Free Games is developed and used in Brazil. Other countries are covered by tests with simulated stores and by reading the public offer lists, not by real claims. If something fails where you live, open an issue with the text from **Copy diagnostics**. It may include your account name, so check it first.
 
 ### Update
-Replace the files in the folder with the ones from the new version and open the panel. Your history and settings are kept. If you change the code, change the version in `manifest.json` too: the extension reloads itself when the panel opens or on the next search.
+To see if there is a new version, open Settings, About, and click **Check for updates**. Replace the files in the folder with the ones from the new version and open the panel. Your history and settings are kept. If you change the code, change the version in `manifest.json` too: the extension reloads itself when the panel opens or on the next search.
 
 ## How it works
 - **Steam:** reads the offers at 100% off, submits the "Add to Account" form of the free package and checks your library.
