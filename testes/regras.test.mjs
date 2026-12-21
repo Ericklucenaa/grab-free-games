@@ -6,7 +6,7 @@ import es from '../extensao/idiomas/es.js';
 import pt from '../extensao/idiomas/pt.js';
 import { local, t, usarIdioma } from '../extensao/idioma.js';
 import { passoGog } from '../extensao/lojas/gog.js';
-import { versaoMaisNova, vencida } from '../extensao/regras.js';
+import { PAINEL_NO_BOTAO, VERSOES, avisarVersao, faixaDeVersao, lerManifestPublicado, lerRelease, popupDoBotao, precisaChecar, temVersaoNova, versaoMaisNova, vencida } from '../extensao/regras.js';
 import { CONFIG_PADRAO, COR_DA_SITUACAO, MOTIVOS, atualizarConfig, economia, enderecoEpicValido, faltaOJogo, juntar, lerAmazon, lerEpic, lerExtras, lerGog, lerIndieGala, lerSteamBusca, lerSteamDetalhe, lerSteamPrazo, organizar, paraCsv, passaNoFiltro, proximaBusca, quantoFalta, resgatarSozinho, semEntidades, sinalPrincipal, situacao } from '../extensao/regras.js';
 
 const ler = (n) => JSON.parse(readFileSync(new URL(`./dados/${n}`, import.meta.url)));
@@ -58,6 +58,26 @@ test('DLC de jogo que falta aparece à parte', () => {
   assert.ok(!faltaOJogo({ ...o, descartada: true }, CONFIG_PADRAO));
   assert.ok(!faltaOJogo({ ...o, estado: 'nova', motivo: null }, CONFIG_PADRAO));
   assert.ok(!faltaOJogo(o, { ...CONFIG_PADRAO, dlc: false }));
+});
+
+test('abrir no botão: desligado por padrão, liga o menu do ícone e o painel reconhece o modo', () => {
+  assert.equal(CONFIG_PADRAO.noBotao, false);
+  assert.equal(popupDoBotao(CONFIG_PADRAO), ''); // vazio: o clique abre a janela avulsa
+  assert.equal(popupDoBotao({}), '');
+  assert.equal(popupDoBotao(undefined), '');
+  assert.equal(popupDoBotao({ ...CONFIG_PADRAO, noBotao: true }), PAINEL_NO_BOTAO);
+  const url = new URL(PAINEL_NO_BOTAO, 'chrome-extension://x/');
+  assert.equal(url.pathname, '/painel.html');
+  assert.equal(url.searchParams.get('modo'), 'botao');
+  const html = readFileSync(new URL('../extensao/config.html', import.meta.url), 'utf8');
+  assert.match(html, /<input type="checkbox" role="switch" name="noBotao">/);
+  const css = readFileSync(new URL('../extensao/painel.css', import.meta.url), 'utf8');
+  const regra = css.match(/html\[data-botao\] \{([^}]*)\}/)?.[1] ?? '';
+  const [, largura] = regra.match(/(?:^|;)\s*width:\s*(\d+)px/) ?? [];
+  const [, altura] = regra.match(/(?:^|;)\s*height:\s*(\d+)px/) ?? [];
+  assert.ok(Number(largura) > 0 && Number(largura) <= 800, 'largura do menu em px, até 800');
+  assert.ok(Number(altura) > 0 && Number(altura) <= 600, 'altura do menu em px, até 600');
+  assert.doesNotMatch(regra, /vw|vh/);
 });
 
 test('filtros e resgate sozinho', () => {
@@ -264,4 +284,44 @@ test('GOG: lê a resposta do pedido, não a tela', async () => {
 test('oferta que a loja disse ter acabado sai da lista', () => {
   assert.equal(vencida({ estado: 'atencao', motivo: 'acabou', fim: Date.now() + 86400e3 }), true);
   assert.equal(vencida({ estado: 'nova', fim: Date.now() + 86400e3 }), false);
+});
+
+test('versão nova: avisa uma vez por versão e a faixa some ao dispensar', () => {
+  const a = { versao: '2.5.0' };
+  assert.ok(avisarVersao(a, '2.4.0'));
+  assert.ok(!avisarVersao({ ...a, avisada: '2.5.0' }, '2.4.0')); // já avisou esta
+  assert.ok(avisarVersao({ versao: '2.6.0', avisada: '2.5.0' }, '2.4.0')); // saiu outra
+  assert.ok(!avisarVersao({ versao: '2.4.0' }, '2.4.0'));
+  assert.ok(!avisarVersao({ versao: '2.3.9' }, '2.4.0'));
+  assert.ok(!avisarVersao(null, '2.4.0'));
+  assert.ok(!avisarVersao({ versao: '2.5.0', avisada: '2.6.0' }, '2.4.0'));
+  assert.ok(faixaDeVersao(a, '2.4.0'));
+  assert.ok(!faixaDeVersao({ ...a, dispensada: '2.5.0' }, '2.4.0'));
+  assert.ok(faixaDeVersao({ versao: '2.6.0', dispensada: '2.5.0' }, '2.4.0'));
+  assert.ok(!faixaDeVersao(a, '2.5.0')); // já atualizou
+  assert.ok(temVersaoNova({ ...a, dispensada: '2.5.0' }, '2.4.0')); // as Configurações continuam mostrando
+});
+
+test('versão nova: confere uma vez por dia, e de novo em 3 horas se falhou', () => {
+  const agora = Date.parse('2026-12-21T12:00:00Z');
+  assert.ok(precisaChecar(null, agora));
+  assert.ok(precisaChecar({}, agora));
+  assert.ok(!precisaChecar({ em: agora - 23 * 36e5 }, agora));
+  assert.ok(precisaChecar({ em: agora - 24 * 36e5 }, agora));
+  assert.ok(!precisaChecar({ em: agora - 2 * 36e5, erro: true }, agora));
+  assert.ok(precisaChecar({ em: agora - 3 * 36e5, erro: true }, agora));
+  assert.ok(precisaChecar({ em: agora + 36e5 }, agora)); // relógio voltou
+});
+
+test('versão nova: o link baixa o zip da release, só do GitHub', () => {
+  const pagina = 'https://github.com/Ericklucenaa/grab-free-games/releases/tag/v2.5.0';
+  const zip = 'https://github.com/Ericklucenaa/grab-free-games/releases/download/v2.5.0/grab-free-games-2.5.0.zip';
+  const j = { tag_name: 'v2.5.0', html_url: pagina, assets: [{ name: 'outro.zip', browser_download_url: 'https://github.com/x/outro.zip' }, { name: 'grab-free-games-2.5.0.zip', browser_download_url: zip }] };
+  assert.deepEqual(lerRelease(j), { versao: '2.5.0', pagina, baixar: zip });
+  assert.deepEqual(lerRelease({ ...j, assets: [] }), { versao: '2.5.0', pagina, baixar: pagina });
+  assert.equal(lerRelease({ ...j, assets: [{ name: 'grab-free-games-2.5.0.zip', browser_download_url: 'https://exemplo.com/grab.zip' }] }).baixar, pagina);
+  assert.deepEqual(lerRelease({ tag_name: '2.5.0', html_url: 'http://github.com/x' }), { versao: '2.5.0', pagina: VERSOES, baixar: VERSOES });
+  assert.throws(() => lerRelease({ message: 'API rate limit exceeded' }));
+  assert.deepEqual(lerManifestPublicado({ version: '2.5.0' }), { versao: '2.5.0', pagina: VERSOES, baixar: VERSOES });
+  assert.throws(() => lerManifestPublicado({}));
 });

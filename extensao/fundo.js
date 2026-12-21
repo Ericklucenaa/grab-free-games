@@ -1,3 +1,4 @@
+import { ultimaPublicada } from './atualizacao.js';
 import { t, usarIdioma } from './idioma.js';
 import { codigoAmazon, consultarAmazon, lerNaAba, passoAmazon } from './lojas/amazon.js';
 import { PAGINA_LOGIN, TEM_LOGIN, entrouNaEpic, loginNaEpic } from './lojas/contas.js';
@@ -7,11 +8,11 @@ import { PAGINA_GOG, RESGATE_GOG, listarGog, passoGog } from './lojas/gog.js';
 import { listarIndieGala, passoIndieGala } from './lojas/indiegala.js';
 import { contaSteam, listarSteam, paisNaSteam, passoSteam } from './lojas/steam.js';
 import {
-  CONFIG_PADRAO, ENTREGA, ESPERA_PESSOA, MOTIVOS, NOME_LOJA, SEM_AVISO, VITRINE,
-  atualizarConfig, escolhida, expirando, jaESua, juntar, passaNoFiltro, porPrioridade, proximaBusca, resgatarSozinho, sinalPrincipal, valeTentar, vencida,
+  CONFIG_PADRAO, ENTREGA, ESPERA_PESSOA, MOTIVOS, NOME_LOJA, SEM_AVISO, VERSOES, VITRINE,
+  atualizarConfig, avisarVersao, escolhida, popupDoBotao, precisaChecar, expirando, jaESua, juntar, linkDoGithub, passaNoFiltro, porPrioridade, proximaBusca, resgatarSozinho, sinalPrincipal, valeTentar, vencida,
 } from './regras.js';
 
-const INICIAL = { config: CONFIG_PADRAO, ofertas: {}, emBreve: [], erros: {}, ultimaBusca: null, proximaBusca: null, buscando: false, atual: null, contas: {}, contasEm: {}, contasErro: {}, pulados: {}, rodada: null, resumo: null, atividades: [], lembretes: {} };
+const INICIAL = { config: CONFIG_PADRAO, ofertas: {}, emBreve: [], erros: {}, ultimaBusca: null, proximaBusca: null, buscando: false, atual: null, contas: {}, contasEm: {}, contasErro: {}, pulados: {}, rodada: null, resumo: null, atividades: [], lembretes: {}, atualizacao: null };
 const LIMITE = 45e3;
 const PASSO = 400;
 const SEM_AVANCO = 4e3; // parado numa aba escondida por este tempo, a página vai para uma janelinha visível
@@ -575,10 +576,41 @@ async function resgatarAutomatico() {
 }
 const rotina = (manual = false) => emFila(async () => {
   if (await atualizar()) return;
+  void checarAtualizacao(); // fora da fila: a consulta ao GitHub não segura busca nem resgate
   await buscar(manual);
   await resgatarAutomatico();
   await avisarPrazo();
 });
+
+// Versão nova no GitHub: confere uma vez por dia e avisa uma vez por versão, com o link do zip.
+let checando = null;
+const checarAtualizacao = (forcar = false) => (checando ??= conferirVersao(forcar).finally(() => { checando = null; }));
+async function conferirVersao(forcar) {
+  const antes = (await ler()).atualizacao;
+  if (!forcar && !precisaChecar(antes)) return;
+  let achou;
+  try {
+    achou = await ultimaPublicada();
+  } catch (e) {
+    console.warn('[Grab Free Games] versão nova', e.message);
+    await mudar((s) => ({ atualizacao: { ...s.atualizacao, em: Date.now(), erro: true } }));
+    return;
+  }
+  await mudar((s) => ({ atualizacao: { ...s.atualizacao, ...achou, em: Date.now(), erro: false } }));
+  const { atualizacao: a, config } = await ler();
+  if (!config.avisos || !avisarVersao(a, chrome.runtime.getManifest().version)) return;
+  await chrome.notifications.create('atualizacao', {
+    type: 'basic', iconUrl: 'icones/128.png', title: t('aviso.versao', a.versao), message: t('aviso.versao-texto'),
+    buttons: [{ title: t('versao.baixar') }, { title: t('versao.novidades') }],
+  });
+  await mudar((s) => ({ atualizacao: { ...s.atualizacao, avisada: a.versao } }));
+}
+// O zip baixa direto pelo link do GitHub; "Ver novidades" abre a página da release.
+async function abrirVersao(qual) {
+  const { atualizacao: a } = await ler();
+  const url = linkDoGithub(a?.[qual]) ?? VERSOES;
+  await chrome.tabs.create({ url, active: true });
+}
 
 // Avisa uma vez quando falta menos de um dia para uma oferta acabar.
 async function avisarPrazo() {
@@ -682,9 +714,28 @@ async function mostrarPagina(url) {
   if (j && j.state !== 'minimized') await chrome.windows.update(j.id, { focused: true }).catch(() => {});
 }
 
+// Com a opção "Abrir no botão da extensão", o clique no ícone abre o painel como menu (setPopup)
+// e o onClicked deixa de ser chamado. Sem ela, o clique cai no onClicked e abre a janela avulsa.
+async function ajustarBotao(config) {
+  config ??= (await ler()).config;
+  await chrome.action.setPopup({ popup: popupDoBotao(config) }).catch((e) => console.warn('[Grab Free Games] botão', e.message));
+}
+chrome.storage.onChanged.addListener((mudou, area) => {
+  if (area === 'local' && mudou.config && Boolean(mudou.config.oldValue?.noBotao) !== Boolean(mudou.config.newValue?.noBotao)) void ajustarBotao(mudou.config.newValue ?? {});
+});
+
 let abrindo = null;
 const abrirPainel = () => (abrindo ??= montarPainel().finally(() => { abrindo = null; }));
 async function montarPainel() {
+  // No modo do botão, o painel abre no ícone. Sem janela do Chrome em foco, ou em Chrome antigo, vai a janela avulsa.
+  if ((await ler()).config.noBotao) {
+    try {
+      await chrome.action.openPopup();
+      return;
+    } catch (e) {
+      console.warn('[Grab Free Games] menu do botão', e.message);
+    }
+  }
   const aberto = await painelAberto();
   if (aberto) {
     const j = await chrome.windows.get(aberto.windowId);
@@ -742,14 +793,16 @@ async function destravar() {
   });
 }
 const acordou = destravar();
+void acordou.then(() => ajustarBotao());
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   const { reabrir = 0 } = await chrome.storage.local.get('reabrir');
   if (reason === 'install' || Date.now() - reabrir < 15e3) await abrirPainel();
 });
-chrome.runtime.onInstalled.addListener(() => acordou.then(() => chrome.storage.local.remove('precisaVer')).then(() => rotina()));
+chrome.runtime.onInstalled.addListener(() => acordou.then(() => chrome.storage.local.remove('precisaVer')).then(() => ajustarBotao()).then(() => rotina()));
 chrome.runtime.onStartup.addListener(async () => {
   await acordou;
+  await ajustarBotao();
   await agendarLembretes();
   const s = await ler();
   if (!s.proximaBusca || s.proximaBusca <= Date.now()) rotina();
@@ -765,9 +818,15 @@ chrome.alarms.onAlarm.addListener(async (a) => {
 chrome.notifications.onClicked.addListener(async (id) => {
   chrome.notifications.clear(id);
   if (['novidades', 'resgatados', 'expirando'].includes(id) || id.startsWith('lembrete|')) await abrirPainel();
+  if (id === 'atualizacao') await abrirVersao('baixar');
   if (id.startsWith('abrir|')) await abrir(id.slice(6));
   if (id.startsWith('ativar|')) await ativar(id.slice(7));
   if (id.startsWith('entrar|')) for (const loja of id.slice(7).split(',')) await entrar(loja);
+});
+chrome.notifications.onButtonClicked.addListener(async (id, botao) => {
+  if (id !== 'atualizacao') return;
+  chrome.notifications.clear(id);
+  await abrirVersao(botao === 0 ? 'baixar' : 'pagina');
 });
 chrome.tabs.onUpdated.addListener((aba, { status }) => { if (status === 'complete') acordou.then(() => conferirEntrada(aba)); });
 
@@ -788,6 +847,8 @@ const ACOES = {
     if (ids.length) void emFila(() => resgatarLista(ids, true));
   },
   'dispensar-resumo': () => mudar(() => ({ resumo: null })),
+  'checar-atualizacao': () => checarAtualizacao(true),
+  'dispensar-versao': ({ versao }) => mudar((s) => ({ atualizacao: { ...s.atualizacao, dispensada: String(versao) } })),
   // O resgate automático só liga por aqui, com a pessoa respondendo à pergunta.
   async autorizar({ valor }) {
     await mudar((s) => ({ config: { ...s.config, auto: Boolean(valor), autorizado: valor ? Date.now() : null } }));

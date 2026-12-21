@@ -1,10 +1,16 @@
 import { t } from './idioma.js';
-import { $, botaoCheio, completar, el, pedir, recado, vestir, vista } from './telas/base.js';
+import { faixaDeVersao, linkDoGithub } from './regras.js';
+import { $, botaoCheio, completar, el, icone, pedir, recado, vestir, vista } from './telas/base.js';
 import { desenharBiblioteca, prepararBiblioteca } from './telas/biblioteca.js';
 import { desenharBreve } from './telas/breve.js';
 import { desenharContas } from './telas/contas.js';
 import { desenharInicio } from './telas/inicio.js';
 import { desenharOfertas, prepararOfertas } from './telas/ofertas.js';
+
+// Aberto pelo ícone, como menu do Chrome (até 800 × 600). Fecha ao clicar fora ou quando uma aba se abre;
+// os resgates seguem no fundo.js, sem depender do painel aberto.
+const noBotao = new URLSearchParams(location.search).get('modo') === 'botao';
+document.documentElement.toggleAttribute('data-botao', noBotao);
 
 const ABAS = ['ofertas', 'breve', 'biblioteca', 'contas'];
 const DESENHAR = { ofertas: desenharOfertas, breve: desenharBreve, biblioteca: desenharBiblioteca, contas: (s, c) => desenharContas(s, c, desenhar) };
@@ -24,6 +30,7 @@ function desenhar() {
     desenharInicio(s, c, desenhar);
   } else {
     DESENHAR[aba](s, c);
+    desenharVersao(s.atualizacao);
     $('#buscar').disabled = Boolean(s.buscando);
     $('#buscar').classList.toggle('girando', Boolean(s.buscando));
     const semLogin = Object.entries(s.contas ?? {}).some(([l, v]) => v === false && c.lojas[l]);
@@ -33,6 +40,24 @@ function desenhar() {
   document.body.hidden = false;
   if (focado && !vista.raiz.activeElement?.dataset?.foco) vista.raiz.querySelector(`[data-foco="${CSS.escape(focado)}"]`)?.focus({ preventScroll: true });
 }
+// Versão nova publicada: uma faixa discreta no topo, em todas as abas, até a pessoa dispensar aquela versão.
+function desenharVersao(a) {
+  const caixa = $('#versao-nova');
+  const mostra = faixaDeVersao(a, chrome.runtime.getManifest().version);
+  caixa.hidden = !mostra;
+  const baixar = mostra && linkDoGithub(a.baixar);
+  const pagina = mostra && linkDoGithub(a.pagina);
+  const marca = mostra ? [a.versao, baixar, pagina].join(' ') : '';
+  if (caixa.dataset.marca === marca) return;
+  caixa.dataset.marca = marca;
+  if (!mostra) return caixa.replaceChildren();
+  const link = (className, href, textContent) => href && el('a', { className, href, target: '_blank', rel: 'noopener', textContent });
+  caixa.replaceChildren(
+    el('div', {}, el('strong', { textContent: t('versao.disponivel', a.versao) }),
+      el('div', { className: 'acoes' }, link('botao', baixar ?? pagina, t('versao.baixar')), baixar !== pagina && link('texto', pagina, t('versao.novidades')))),
+    el('button', { type: 'button', className: 'icone', title: t('versao.dispensar'), ariaLabel: t('versao.dispensar'), foco: 'versao-x', onclick: () => pedir('dispensar-versao', { versao: a.versao }) }, icone('x')));
+}
+
 async function redesenhar() {
   estado = await chrome.storage.local.get(null);
   desenhar();
@@ -51,6 +76,7 @@ function irPara(nova, focar = false) {
   $('#caixa').hidden = nova !== 'ofertas';
   if (focar) $(`#aba-${nova}`).focus();
   vista.raiz.defaultView.scrollTo(0, 0);
+  if (noBotao) vista.raiz.body.scrollTop = 0; // no menu do botão, quem rola é o body
   desenhar();
 }
 for (const a of ABAS) $(`#aba-${a}`).onclick = () => irPara(a);
@@ -98,7 +124,8 @@ async function prender() {
   });
 }
 
-$('#fixar').hidden = !('documentPictureInPicture' in window);
+// O menu do botão não é uma janela: não fica na frente nem se move.
+$('#fixar').hidden = noBotao || !('documentPictureInPicture' in window);
 $('#fixar').onclick = () => prender().catch((e) => recado(t('preso.erro', e.message), { erro: true }));
 $('#buscar').onclick = () => pedir('buscar');
 $('#config').onclick = () => pedir('configuracoes');

@@ -76,6 +76,14 @@ main > section { animation: surge .18s ease-out; }
 .com-acao { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 
 /* Faixas */
+/* Versão nova: discreta, numa linha só quando cabe */
+#versao-nova { align-items: center; margin-bottom: 14px; padding-block: 8px; }
+#versao-nova > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+#versao-nova > div > strong { margin-right: auto; }
+#versao-nova .acoes { margin: 0; padding: 0; gap: 2px; }
+#versao-nova .botao { min-height: 30px; padding-inline: 12px; font-size: 13px; }
+#versao-nova .texto { min-height: 30px; font-size: 13px; }
+#versao-nova > .icone { width: 30px; height: 30px; margin: 0 -4px 0 0; }
 #faixas { display: grid; gap: 8px; }
 #faixas:not(:empty) { margin-bottom: 14px; }
 .faixa { display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 12px 14px; border-radius: 12px; background: var(--cartao); box-shadow: inset 0 0 0 1px var(--risco); animation: surge .2s ease-out; }
@@ -351,6 +359,11 @@ dialog .acoes { justify-content: flex-end; }
 
 /* O que fica na janela de origem quando o painel está preso na frente */
 .solto { display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; flex: 1; }
+
+/* Preso ao ícone, como menu: o Chrome limita a 800 × 600. Largura fixa em px (nunca vw) e o resto rola por dentro. */
+/* Quem rola é o body: a barra fica dentro dos 420 px e não cria rolagem lateral. */
+html[data-botao] { width: 420px; height: 600px; overflow: hidden; }
+html[data-botao] body { min-width: 0; height: 100%; overflow-y: auto; scrollbar-gutter: stable; }
 
 @media (min-width: 720px) {
   .abas { grid-template-columns: repeat(4, auto); justify-content: start; gap: 4px; padding: 0 11px; }

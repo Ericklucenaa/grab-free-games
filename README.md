@@ -14,7 +14,7 @@ A Chrome extension that finds paid games that became free on Epic Games, Steam, 
 1. Download the `.zip` file from [Releases](https://github.com/Ericklucenaa/grab-free-games/releases/latest) and extract it to a folder you will not delete.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `extensao` folder.
-4. Pin the icon to the toolbar and click it. The panel opens in its own window. The introduction asks which stores to use, checks your sign-ins and lets you choose between claiming on demand or automatically.
+4. Pin the icon to the toolbar and click it. The panel opens in its own window; to have it open attached to the icon, like a menu, turn on **Open from the extension button** in Settings, Appearance. The introduction asks which stores to use, checks your sign-ins and lets you choose between claiming on demand or automatically.
 
 ## Use
 - **Deals:** filter, search and sort, select what you want and click **Claim**. The **×** dismisses a game, and you can bring it back. Games you unselect or dismiss are never claimed, not even automatically. A summary at the end offers **Try again** for anything that failed.
@@ -34,7 +34,7 @@ The interface is available in English, Portuguese and Spanish. It starts in Chro
 Grab Free Games is developed and used in Brazil. Other countries are covered by tests with simulated stores and by reading the public offer lists, not by real claims. If something fails where you live, open an issue with the text from **Copy diagnostics**. It may include your account name, so check it first.
 
 ### Update
-To see if there is a new version, open Settings, About, and click **Check for updates**. Replace the files in the folder with the ones from the new version and open the panel. Your history and settings are kept. If you change the code, change the version in `manifest.json` too: the extension reloads itself when the panel opens or on the next search.
+The extension checks GitHub once a day and, when a new version is out, shows a notification and a bar at the top of the panel with a link that downloads the zip; you can also open Settings, About, and click **Check for updates**. Replace the files in the folder with the ones from the new version and open the panel. Your history and settings are kept. If you change the code, change the version in `manifest.json` too: the extension reloads itself when the panel opens or on the next search.
 
 ## How it works
 - **Steam:** reads the offers at 100% off, submits the "Add to Account" form of the free package and checks your library.

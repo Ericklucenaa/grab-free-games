@@ -14,7 +14,7 @@ Extensão para Chrome que encontra os jogos pagos que ficaram de graça na Epic 
 1. Baixe o arquivo `.zip` em [Releases](https://github.com/Ericklucenaa/grab-free-games/releases/latest) e extraia numa pasta que você não vá apagar.
 2. Abra `chrome://extensions` e ligue o **Modo do desenvolvedor**.
 3. Clique em **Carregar sem compactação** e escolha a pasta `extensao`.
-4. Fixe o ícone na barra e clique nele: o painel abre numa janela própria. A apresentação pergunta quais plataformas usar, confere os logins e deixa escolher entre resgatar só quando você pedir ou no automático.
+4. Fixe o ícone na barra e clique nele: o painel abre numa janela própria (para abrir preso ao ícone, como um menu, ligue **Abrir no botão da extensão** em Configurações, Aparência). A apresentação pergunta quais plataformas usar, confere os logins e deixa escolher entre resgatar só quando você pedir ou no automático.
 
 ## Usar
 - **Ofertas:** filtre, busque e ordene; marque o que quer e clique em **Resgatar**. O **×** descarta um jogo (dá para trazer de volta). Desmarcado ou descartado nunca é resgatado, nem no automático. No fim vem um resumo, com **Tentar de novo** para o que falhou.
@@ -34,7 +34,7 @@ A interface existe em inglês, português e espanhol. Ela começa no idioma do C
 O Grab Free Games é desenvolvido e usado no Brasil. Os outros países foram cobertos por testes com lojas simuladas e pela leitura das listas públicas de ofertas, não por resgates de verdade.
 
 ### Atualizar
-Para saber se saiu versão nova, abra Configurações, Sobre, e clique em **Verificar atualizações**. Troque os arquivos da pasta pelos da versão nova e abra o painel. Histórico e configurações continuam. Se mudar o código, altere a versão no `manifest.json`: a extensão se recarrega ao abrir o painel ou na próxima busca.
+A extensão confere o GitHub uma vez por dia e, quando sai versão nova, avisa com uma notificação e uma faixa no topo do painel, com o link que baixa o zip; também dá para abrir Configurações, Sobre, e clicar em **Verificar atualizações**. Troque os arquivos da pasta pelos da versão nova e abra o painel. Histórico e configurações continuam. Se mudar o código, altere a versão no `manifest.json`: a extensão se recarrega ao abrir o painel ou na próxima busca.
 
 ## Como funciona
 - **Steam:** lê as ofertas com 100% de desconto, envia o formulário "Adicionar à conta" do pacote grátis e confere na biblioteca.

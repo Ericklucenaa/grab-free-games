@@ -1,5 +1,5 @@
 """Cópias mínimas da Epic e da Steam, servidas por HTTPS local só para os testes."""
-import json, re, ssl, threading
+import json, pathlib, re, ssl, threading
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -18,6 +18,12 @@ def epic(slug, titulo, ini=-24, fim=70, cheio=9990):
             'promotions': {'promotionalOffers': promo if ini < 0 else [], 'upcomingPromotionalOffers': promo if ini > 0 else []}}
 
 E = {'logado': True, 'epic': [], 'donos': set(), 'pedidos': [], 'pacotes': [], 'steam_logado': True, 'steam_volta': False, 'steam_visitas': 0, 'steam_prazo': '', 'steam': [], 'captcha_ok': False, 'termos_ok': False, 'epic_fora': False, 'ig': [], 'ig_donos': set(), 'ig_logado': True, 'ig_paginas': [], 'amazon': 'sim', 'amazon_jogos': [], 'amazon_donos': set(), 'amazon_paginas': [], 'epic_ligada': False, 'extras': [], 'gog': [], 'gog_logado': True, 'pais': 'BR', 'pedidos_pais': set()}
+# O GitHub responde com a versão instalada: nada de versão nova até o teste pedir.
+INSTALADA = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'extensao' / 'manifest.json').read_text(encoding='utf-8'))['version']
+def release(v, zip=True):
+    base = 'https://github.com/Ericklucenaa/grab-free-games/releases'
+    return {'tag_name': f'v{v}', 'html_url': f'{base}/tag/v{v}', 'assets': [{'name': f'grab-free-games-{v}.zip', 'browser_download_url': f'{base}/download/v{v}/grab-free-games-{v}.zip'}] if zip else []}
+E.update(github=release(INSTALADA), github_manifest={'version': INSTALADA}, github_pedidos=0)
 
 PAGINA = """<!doctype html><meta charset=utf-8><title>{t}</title><egs-navigation isloggedin="{log}"></egs-navigation><h1>{t}</h1>
 <button>Discover</button><button>Show more</button><button id=cta style="width:200px;height:40px">{cta}</button><button>Wishlist</button><button>Add to Cart</button><button>Get</button><div id=webPurchaseContainer></div><p id=fim></p>
@@ -40,9 +46,10 @@ setTimeout(()=>{d.innerHTML='<h1>Sucesso</h1>'+(%(codigo)s?'<input type=text rea
 
 class P(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
-    def sai(self, corpo, tipo='text/html; charset=utf-8', cod=200):
+    def sai(self, corpo, tipo='text/html; charset=utf-8', cod=200, qualquer_origem=False):
         b = corpo.encode() if isinstance(corpo, str) else json.dumps(corpo).encode()
         self.send_response(cod); self.send_header('Content-Type', tipo if isinstance(corpo, str) else 'application/json')
+        if qualquer_origem: self.send_header('Access-Control-Allow-Origin', '*')  # como a API do GitHub e o raw
         self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_POST(self):
         u = urlparse(self.path); corpo = self.rfile.read(int(self.headers.get('Content-Length') or 0)).decode()
@@ -67,6 +74,11 @@ class P(BaseHTTPRequestHandler):
         self.sai('x', cod=404)
     def do_GET(self):
         u = urlparse(self.path); h = self.headers['Host'].split(':')[0]; c = u.path
+        if h == 'api.github.com' and c == '/repos/Ericklucenaa/grab-free-games/releases/latest':
+            E['github_pedidos'] += 1
+            return self.sai(E['github'], qualquer_origem=True) if E['github'] else self.sai({'message': 'API rate limit exceeded'}, cod=403, qualquer_origem=True)
+        if h == 'raw.githubusercontent.com' and c == '/Ericklucenaa/grab-free-games/main/extensao/manifest.json':
+            return self.sai(E['github_manifest'], qualquer_origem=True)
         if c == '/about/': return self.sai(f'<!doctype html><div data-userinfo="{{&quot;logged_in&quot;:false,&quot;country_code&quot;:&quot;{E["pais"]}&quot;}}"></div>')
         if c in ('/freeGamesPromotions', '/search/results/', '/api/appdetails'):
             q = parse_qs(u.query); E['pedidos_pais'].add((c, (q.get('country') or q['cc'])[0], (q.get('locale') or q['l'])[0]))

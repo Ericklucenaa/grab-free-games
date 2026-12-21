@@ -61,6 +61,7 @@
             <select name="idioma"><option value="auto" data-t="cfg.idioma-auto">Same as Chrome</option><option value="en" lang="en">English</option><option value="pt" lang="pt-BR">Português</option><option value="es" lang="es">Español</option></select></label>
           <div class="campo" role="radiogroup" aria-label="Theme" data-t-aria-label="cfg.tema"><span data-t="cfg.tema">Theme</span>
             <span class="opcoes"><label data-t="cfg.tema-auto"><input type="radio" name="tema" value="auto">Automatic</label><label data-t="cfg.tema-claro"><input type="radio" name="tema" value="claro">Light</label><label data-t="cfg.tema-escuro"><input type="radio" name="tema" value="escuro">Dark</label></span></div>
+          <label class="chave"><span data-t="cfg.no-botao">Open from the extension button<small data-t="cfg.no-botao-texto">The panel opens attached to the icon, like a menu, and closes when you click outside.</small></span><input type="checkbox" role="switch" name="noBotao"></label>
           <label class="chave"><span data-t="cfg.compacto">Compact mode<small data-t="cfg.compacto-texto">Offers as a list, with smaller covers.</small></span><input type="checkbox" role="switch" name="compacto"></label>
           <label class="chave"><span data-t="cfg.outras">Show other stores<small data-t="cfg.outras-texto">I only tell you and show the link.</small></span><input type="checkbox" role="switch" name="outras"></label>
         </div>
@@ -70,7 +71,7 @@
         <div class="grupo">
           <div class="campo"><span data-t="cfg.gostou">Enjoying Grab Free Games?<small data-t="cfg.gostou-texto">It is free. If you want to support it, buy me a coffee.</small></span><a class="botao suave" href="https://buymeacoffee.com/ShiftF13" target="_blank" rel="noopener">Buy me a coffee</a></div>
           <div class="campo"><span data-t="cfg.problema">Something not working?<small data-t="cfg.problema-texto">Copies what the extension recorded, without passwords or codes. It may include your account name, so check it before sending.</small></span><button type="button" class="botao suave" id="diagnostico" data-t="cfg.copiar">Copy diagnostics</button></div>
-          <div class="campo" id="atualizacao"><span data-t="cfg.atualizacoes">Updates<small id="atualizacao-estado" role="status"></small></span><span class="acoes-linha"><a class="botao" id="baixar-nova" target="_blank" rel="noopener" hidden data-t="cfg.baixar">Download the new version</a><button type="button" class="botao suave" id="verificar" data-t="cfg.verificar">Check for updates</button></span></div>
+          <div class="campo" id="atualizacao"><span data-t="cfg.atualizacoes">Updates<small id="atualizacao-estado" role="status"></small></span><span class="acoes-linha"><a class="botao suave" id="ver-novidades" target="_blank" rel="noopener" hidden data-t="versao.novidades">What’s new</a><a class="botao" id="baixar-nova" target="_blank" rel="noopener" hidden data-t="cfg.baixar">Download the new version</a><button type="button" class="botao suave" id="verificar" data-t="cfg.verificar">Check for updates</button></span></div>
           <div class="campo"><span id="versao"></span><button type="button" class="botao suave" id="rever" data-t="cfg.rever">Show the introduction</button></div>
         </div>
       </fieldset>

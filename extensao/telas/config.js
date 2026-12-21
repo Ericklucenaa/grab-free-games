@@ -1,58 +1,45 @@
 import { local, t } from '../idioma.js';
-import { NOME_LOJA, PLATAFORMAS, versaoMaisNova } from '../regras.js';
-import { $, dataInteira, el, pedir, recado } from './base.js';
+import { NOME_LOJA, PLATAFORMAS, VERSOES, linkDoGithub, temVersaoNova } from '../regras.js';
+import { $, dataInteira, el, pedir, quando, recado } from './base.js';
 
-// Onde saem as versões novas. A API do GitHub aceita pedidos de qualquer página, sem permissão extra.
-const ULTIMA_VERSAO = 'https://api.github.com/repos/Ericklucenaa/grab-free-games/releases/latest';
-const VERSOES = 'https://github.com/Ericklucenaa/grab-free-games/releases';
-// Se a API recusar (limite de 60 consultas por hora por rede), lê a versão do manifest publicado.
-const MANIFEST_PUBLICADO = 'https://raw.githubusercontent.com/Ericklucenaa/grab-free-games/main/extensao/manifest.json';
-let atualizacao = { estado: 'parado' }; // parado, verificando, em-dia, nova, erro
-
-async function ultimaPublicada() {
-  const pedir = (url, accept) => fetch(url, { cache: 'no-store', headers: accept ? { Accept: accept } : {}, signal: AbortSignal.timeout(15000) })
-    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
-  try {
-    const { tag_name: tag, html_url: pagina } = await pedir(ULTIMA_VERSAO, 'application/vnd.github+json');
-    return { versao: String(tag ?? '').replace(/^v/i, ''), pagina };
-  } catch {
-    const { version } = await pedir(MANIFEST_PUBLICADO);
-    return { versao: String(version ?? ''), pagina: VERSOES };
-  }
-}
+// Versão nova: o fundo.js confere sozinho uma vez por dia e grava o resultado; o botão pede uma conferência agora.
+let ultima = {}; // o que o fundo.js gravou na última conferência
+let verificando = false;
+let conferiu = false; // a pessoa clicou e a resposta chegou
 
 async function verificarAtualizacao() {
-  atualizacao = { estado: 'verificando' };
+  verificando = true;
   mostrarAtualizacao();
-  const instalada = chrome.runtime.getManifest().version;
-  try {
-    const { versao, pagina } = await ultimaPublicada();
-    atualizacao = versaoMaisNova(versao, instalada)
-      ? { estado: 'nova', versao, pagina: /^https:\/\/github\.com\//.test(pagina ?? '') ? pagina : VERSOES }
-      : { estado: 'em-dia', versao: instalada };
-  } catch {
-    atualizacao = { estado: 'erro' };
-  }
+  await pedir('checar-atualizacao');
+  ultima = (await chrome.storage.local.get('atualizacao')).atualizacao ?? {};
+  verificando = false;
+  conferiu = true;
   mostrarAtualizacao();
 }
 
 function mostrarAtualizacao() {
-  const { estado, versao, pagina } = atualizacao;
-  const texto = { parado: t('cfg.atualizar-texto'), verificando: t('cfg.verificando'), 'em-dia': t('cfg.em-dia', versao), nova: t('cfg.tem-nova', versao), erro: t('cfg.sem-resposta') }[estado];
+  const instalada = chrome.runtime.getManifest().version;
+  const nova = temVersaoNova(ultima, instalada);
+  const estado = verificando ? 'verificando' : nova ? 'nova' : conferiu ? (ultima.erro ? 'erro' : 'em-dia') : ultima.em ? 'conferido' : 'parado';
   const linha = $('#atualizacao-estado');
-  linha.textContent = texto;
+  linha.textContent = {
+    parado: t('cfg.atualizar-texto'), verificando: t('cfg.verificando'), 'em-dia': t('cfg.em-dia', instalada), nova: t('cfg.tem-nova', ultima.versao),
+    erro: t('cfg.sem-resposta'), conferido: t('cfg.conferido', quando(ultima.em)),
+  }[estado];
   linha.className = estado === 'nova' ? 'nova' : estado === 'erro' ? 'erro' : '';
   const botao = $('#verificar');
-  botao.disabled = estado === 'verificando';
-  botao.textContent = estado === 'verificando' ? t('cfg.verificando') : t('cfg.verificar');
-  botao.hidden = estado === 'nova';
-  const baixar = $('#baixar-nova');
-  baixar.hidden = estado !== 'nova';
-  baixar.textContent = t('cfg.baixar');
-  if (estado === 'nova') baixar.href = pagina;
+  botao.disabled = verificando;
+  botao.textContent = verificando ? t('cfg.verificando') : t('cfg.verificar');
+  botao.hidden = nova;
+  const pagina = linkDoGithub(ultima.pagina) ?? VERSOES;
+  const baixar = linkDoGithub(ultima.baixar) ?? pagina;
+  $('#baixar-nova').hidden = !nova;
+  $('#baixar-nova').href = baixar;
+  $('#ver-novidades').hidden = !nova || baixar === pagina;
+  $('#ver-novidades').href = pagina;
 }
 
-const SIMPLES = ['avisos', 'avisarNovas', 'avisarExpirando', 'avisarResgates', 'compacto', 'dlc', 'aceitarTermos'];
+const SIMPLES = ['avisos', 'avisarNovas', 'avisarExpirando', 'avisarResgates', 'compacto', 'noBotao', 'dlc', 'aceitarTermos'];
 
 // Desligado só passa a ligado depois da resposta nesta caixa.
 function pedirAutorizacao() {
@@ -129,6 +116,7 @@ export function desenharConfig(s, c) {
     f[`auto-${l}`].checked = c.auto && c.lojas[l] && c.autoLojas[l] !== false;
     f[`auto-${l}`].disabled = !c.auto || !c.lojas[l];
   }
-  mostrarAtualizacao(); // refaz o texto depois de trocar o idioma
+  ultima = s.atualizacao ?? {};
+  if (!verificando) mostrarAtualizacao(); // também refaz o texto depois de trocar o idioma
   $('#quando-autorizou').textContent = c.auto && c.autorizado ? t('cfg.autorizado', dataInteira(c.autorizado)) : t('cfg.desligado');
 }

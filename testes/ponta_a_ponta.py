@@ -45,7 +45,10 @@ with sync_playwright() as p:
     def ate(f, s=40):
         fim = time.time() + s
         while time.time() < fim:
-            if f(): return True
+            try:
+                if f(): return True
+            except Exception as e:  # trocar o idioma recarrega a página no meio da conferência
+                if 'context was destroyed' not in str(e): raise
             pg.wait_for_timeout(250)
         return False
 
@@ -278,6 +281,29 @@ with sync_playwright() as p:
     for k, (tela, pode) in L.FORA.items(): confere(f'{k}: {"confirma" if pode else "não confirma"}', (of(f'epic:ns:{k}').get('estado') == 'resgatada') == pode == (k in E['pedidos']), (tela, of(f'epic:ns:{k}')))
     confere('histórico mantido', sum(o['estado'] == 'resgatada' for o in est()['ofertas'].values()) >= 7)
     confere('agenda a próxima busca', pg.evaluate("chrome.alarms.get('busca').then(a=>a.scheduledTime>Date.now())"))
+    # Versão nova no GitHub, servida pelas lojas falsas
+    av = lambda: est().get('atualizacao') or {}
+    confere('confere a versão sozinho ao instalar', av().get('versao') == L.INSTALADA and E['github_pedidos'] >= 1 and not pg.locator('#versao-nova').is_visible(), (av(), E['github_pedidos']))
+    pg.evaluate("chrome.runtime.sendMessage({acao:'config',mudanca:{avisos:true}})")
+    nova = '9.9.9'; E['github'] = L.release(nova); zipe = E['github']['assets'][0]['browser_download_url']; pedidos = E['github_pedidos']
+    pg.evaluate("chrome.runtime.sendMessage({acao:'buscar'})"); ate(lambda: est()['buscando'], 3); ate(lambda: not est()['buscando'], 30); pg.wait_for_timeout(500)
+    confere('não consulta o GitHub de novo no mesmo dia', E['github_pedidos'] == pedidos, E['github_pedidos'])
+    pg.evaluate("chrome.runtime.sendMessage({acao:'checar-atualizacao'})")
+    confere('versão nova: grava o link do zip', ate(lambda: av().get('versao') == nova and av().get('baixar') == zipe, 10), av())
+    confere('versão nova: notifica uma vez', ate(lambda: 'atualizacao' in pg.evaluate('chrome.notifications.getAll()') and av().get('avisada') == nova, 10), (av(), pg.evaluate('chrome.notifications.getAll()')))
+    fv = pg.locator('#versao-nova')
+    confere('versão nova: faixa no topo, Baixar leva ao zip', ate(lambda: fv.is_visible(), 5) and nova in fv.inner_text() and fv.get_by_role('link', name='Download').get_attribute('href') == zipe
+            and fv.get_by_role('link', name='What’s new').get_attribute('href') == E['github']['html_url'], fv.inner_html())
+    aba('Library'); confere('a faixa aparece em todas as abas', fv.is_visible()); aba('Deals')
+    confere('configurações mostram a versão nova e baixam o zip', ate(lambda: cf.locator('#baixar-nova').is_visible() and cf.locator('#baixar-nova').get_attribute('href') == zipe and cf.locator('#ver-novidades').is_visible(), 5))
+    pg.evaluate("chrome.notifications.clear('atualizacao')"); pg.evaluate("chrome.runtime.sendMessage({acao:'checar-atualizacao'})"); pg.wait_for_timeout(1500)
+    confere('a mesma versão não notifica de novo', 'atualizacao' not in pg.evaluate('chrome.notifications.getAll()'))
+    fv.get_by_role('button', name='Hide this version').click()
+    confere('dispensar esconde a faixa daquela versão', ate(lambda: not fv.is_visible() and av().get('dispensada') == nova, 5) and cf.locator('#baixar-nova').is_visible())
+    E['github'] = None; E['github_manifest'] = {'version': '9.9.10'}
+    pg.evaluate("chrome.runtime.sendMessage({acao:'checar-atualizacao'})")
+    confere('sem a API, vale o manifest publicado e a página de releases', ate(lambda: av().get('versao') == '9.9.10' and av().get('baixar') == 'https://github.com/Ericklucenaa/grab-free-games/releases', 10)
+            and ate(lambda: fv.is_visible(), 5) and fv.get_by_role('link', name='What’s new').count() == 0, av())
     confere('painel sem erros', not erros, erros)
     ctx.close()
 print('\nFALHAS:', falhas); sys.exit(bool(falhas))

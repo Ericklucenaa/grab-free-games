@@ -18,6 +18,7 @@ export const CONFIG_PADRAO = {
   tema: 'auto',
   idioma: 'auto', // o do Chrome
   compacto: false,
+  noBotao: false, // o painel abre preso ao ícone, como um menu, em vez da janela avulsa
 };
 
 export const NOME_LOJA = { epic: 'Epic Games', steam: 'Steam', gog: 'GOG', indiegala: 'IndieGala', amazon: 'Amazon Prime' };
@@ -394,6 +395,10 @@ export function atualizarConfig(config, agora = Date.now()) {
   return { ...c, iniciado: Boolean(confirmado), auto, autorizado: auto ? agora : null };
 }
 
+// O que o clique no ícone abre. Vazio deixa o clique com o fundo.js, que abre a janela avulsa.
+export const PAINEL_NO_BOTAO = 'painel.html?modo=botao';
+export const popupDoBotao = (config) => (config?.noBotao ? PAINEL_NO_BOTAO : '');
+
 /* ---------- O que o painel mostra ---------- */
 
 const DIA = 864e5;
@@ -481,3 +486,36 @@ export function versaoMaisNova(publicada, instalada) {
   }
   return false;
 }
+
+// Onde saem as versões novas. A API do GitHub e o raw respondem a qualquer origem, sem permissão extra.
+const REPOSITORIO = 'Ericklucenaa/grab-free-games';
+export const ULTIMA_VERSAO = `https://api.github.com/repos/${REPOSITORIO}/releases/latest`;
+export const VERSOES = `https://github.com/${REPOSITORIO}/releases`;
+// Se a API recusar (limite de 60 consultas por hora por rede), vale a versão do manifest publicado.
+export const MANIFEST_PUBLICADO = `https://raw.githubusercontent.com/${REPOSITORIO}/main/extensao/manifest.json`;
+export const linkDoGithub = (u) => (typeof u === 'string' && /^https:\/\/github\.com\//.test(u) ? u : null);
+
+// Da release: a versão, a página com as novidades e o zip para baixar direto (ou a página, se não houver zip).
+export function lerRelease(j) {
+  const versao = String(j?.tag_name ?? '').trim().replace(/^v/i, '');
+  if (!versao) throw new Error('release sem versão');
+  const pagina = linkDoGithub(j.html_url) ?? VERSOES;
+  const zip = (Array.isArray(j.assets) ? j.assets : []).find((a) => a?.name === `grab-free-games-${versao}.zip`);
+  return { versao, pagina, baixar: linkDoGithub(zip?.browser_download_url) ?? pagina };
+}
+export function lerManifestPublicado(j) {
+  const versao = String(j?.version ?? '').trim();
+  if (!versao) throw new Error('manifest sem versão');
+  return { versao, pagina: VERSOES, baixar: VERSOES };
+}
+
+// Confere uma vez por dia; se a última tentativa falhou, tenta de novo em 3 horas.
+export function precisaChecar(a, agora = Date.now()) {
+  if (!a?.em || a.em > agora) return true;
+  return agora - a.em >= (a.erro ? 3 * 36e5 : 864e5);
+}
+export const temVersaoNova = (a, instalada) => Boolean(a?.versao) && versaoMaisNova(a.versao, instalada);
+// A notificação sai uma vez por versão: só para uma mais nova que a instalada e que a última avisada.
+export const avisarVersao = (a, instalada) => temVersaoNova(a, instalada) && (!a.avisada || versaoMaisNova(a.versao, a.avisada));
+// A faixa do painel fica enquanto houver versão nova, até a pessoa dispensar aquela versão.
+export const faixaDeVersao = (a, instalada) => temVersaoNova(a, instalada) && a.versao !== a.dispensada;
